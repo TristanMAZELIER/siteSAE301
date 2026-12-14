@@ -8,9 +8,9 @@ use App\Core\Http;
 
 define('APP_ROOT', dirname(__DIR__));
 
-require APP_ROOT . '/siteSAE301/Core/Autoloader.php';
-Autoloader::register('App', APP_ROOT . '/siteSAE301');
-require APP_ROOT . '/siteSAE301/helpers.php';
+require APP_ROOT . '/src/Core/Autoloader.php';
+Autoloader::register('App', APP_ROOT . '/src');
+require APP_ROOT . '/src/helpers.php';
 
 Config::load(APP_ROOT . '/config/config.php');
 
