@@ -24,7 +24,7 @@ $config = [
         'host'     => $env('DB_HOST', '127.0.0.1'),
         'port'     => (int) $env('DB_PORT', '3306'),
         'name'     => $env('DB_NAME', 'visite_iut'),
-        'user'     => $env('DB_USER', 'visite_iut'),
+        'user'     => $env('DB_USER', 'root'),
         'password' => $env('DB_PASSWORD', ''),
         'socket'   => $env('DB_SOCKET'),
     ],

@@ -42,7 +42,6 @@ class Formation{
         ));
     }
 
-    /** Vrai si la salle est une étape du parcours de la formation. */
     public function contient(Salle $s): bool
     {
         foreach ($this->etapes as $etape) {
@@ -55,18 +54,13 @@ class Formation{
     }
 
     /**
-     * Filtre les salles visibles pour cette formation : les zones de passage
-     * (couloirs, halls, espaces communs) restent toujours visibles, les salles
-     * ne le sont que si elles appartiennent au parcours.
-     * Appel conforme à l'UML : sallesVisibles($salle) ; plusieurs salles acceptées.
-     *
      * @return Salle[]
      */
     public function sallesVisibles(Salle ...$s): array
     {
         return array_values(array_filter(
             $s,
-            fn (Salle $salle): bool => $salle->estPassage() || $this->contient($salle),
+            fn (Salle $salle): bool => $salle->estCouloir() || $this->contient($salle),
         ));
     }
 
@@ -81,7 +75,6 @@ class Formation{
         return null;
     }
 
-    /** Durée estimée du parcours complet, en secondes. */
     public function dureeTotale(): int
     {
         return array_sum(array_map(static fn (EtapeParcours $e): int => $e->getDuree(), $this->etapes));
