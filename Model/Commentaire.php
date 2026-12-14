@@ -86,7 +86,7 @@ class Commentaire
     {
         $this->exigerEnAttente();
         if ($this->type === TypeContribution::SIGNALEMENT) {
-            throw new \DomainException('Un signalement n’est jamais publié : marquez-le comme traité (RG13).');
+            throw new \DomainException('Un signalement n’est jamais publié : marquez-le comme traité.');
         }
         $this->etat = EtatContribution::VALIDEE;
         $this->tracer($a);

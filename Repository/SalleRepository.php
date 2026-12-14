@@ -112,7 +112,7 @@ final class SalleRepository extends Repository
         $formations = $this->formationsUtilisant($id);
         if ($formations !== []) {
             throw new \DomainException(sprintf(
-                'Ce lieu appartient au(x) parcours : %s. Retirez-le d’abord de ces parcours (RG06).',
+                'Ce lieu appartient au(x) parcours : %s. Retirez-le d’abord de ces parcours.',
                 implode(', ', $formations),
             ));
         }

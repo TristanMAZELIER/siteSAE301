@@ -27,7 +27,7 @@ class Formation{
     {
         foreach ($this->etapes as $existante) {
             if ($existante->getIdSalle() === $e->getIdSalle()) {
-                throw new \DomainException('Ce lieu fait déjà partie du parcours (RG02 : pas de doublon).');
+                throw new \DomainException('Ce lieu fait déjà partie du parcours.');
             }
         }
         $this->etapes[] = $e;

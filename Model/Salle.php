@@ -83,7 +83,7 @@ class Salle
             $erreurs['description'] = 'La description textuelle est obligatoire (10 caractères minimum) : elle remplace la photo 360° pour les lecteurs d’écran.';
         }
         if ($this->video !== null && ($this->videoDescription === null || mb_strlen($this->videoDescription) < 10)) {
-            $erreurs['video_description'] = 'Une vidéo doit être accompagnée d’une description texte (RG18).';
+            $erreurs['video_description'] = 'Une vidéo doit être accompagnée d’une description texte.';
         }
         if ($this->etage < -2 || $this->etage > 9) {
             $erreurs['etage'] = 'Le niveau doit être compris entre -2 et 9.';

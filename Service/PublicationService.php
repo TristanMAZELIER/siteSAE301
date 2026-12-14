@@ -138,18 +138,18 @@ final class PublicationService
                 $avertissements[] = $this->probleme($salle, sprintf('« %s » : le fichier %s n’est pas encore déposé, un visuel provisoire sera affiché.', $nom, $salle->getPanorama()));
             }
             if (mb_strlen($salle->getDescription()) < 10) {
-                $bloquants[] = $this->probleme($salle, sprintf('« %s » n’a pas de description texte (RG18).', $nom), 'informations');
+                $bloquants[] = $this->probleme($salle, sprintf('« %s » n’a pas de description texte.', $nom), 'informations');
             }
             if ($salle->getVideo() !== null) {
                 if ($salle->getVideoDescription() === null) {
-                    $bloquants[] = $this->probleme($salle, sprintf('La vidéo de « %s » n’a pas de description texte (RG18).', $nom), 'informations');
+                    $bloquants[] = $this->probleme($salle, sprintf('La vidéo de « %s » n’a pas de description texte.', $nom), 'informations');
                 }
                 if (!$this->medias->videoASousTitres($salle)) {
-                    $bloquants[] = $this->probleme($salle, sprintf('La vidéo de « %s » n’a pas de sous-titres (RG18).', $nom));
+                    $bloquants[] = $this->probleme($salle, sprintf('La vidéo de « %s » n’a pas de sous-titres.', $nom));
                 }
             }
             if (!$salle->isAccessiblePmr()) {
-                $avertissements[] = $this->probleme($salle, sprintf('« %s » n’est pas accessible : l’étape sera retirée du parcours PMR (RG03).', $nom), 'informations');
+                $avertissements[] = $this->probleme($salle, sprintf('« %s » n’est pas accessible : l’étape sera retirée du parcours PMR.', $nom), 'informations');
             }
         }
 
@@ -195,7 +195,7 @@ final class PublicationService
             $id = (int) ($etape['id_salle'] ?? 0);
             if ($id <= 0 || isset($vus[$id])) {
                 if ($strict) {
-                    $erreurs['etapes'] = sprintf('Étape %d : lieu absent ou présent deux fois (RG02).', $i + 1);
+                    $erreurs['etapes'] = sprintf('Étape %d : lieu absent ou présent deux fois.', $i + 1);
                 }
                 continue;
             }

@@ -115,7 +115,7 @@ class Administrateur{
     {
         $erreurs = [];
         if (mb_strlen($motDePasse) < self::LONGUEUR_MIN_MOT_DE_PASSE) {
-            $erreurs[] = 'Le mot de passe doit contenir au moins 12 caractères (RG17).';
+            $erreurs[] = 'Le mot de passe doit contenir au moins 12 caractères.';
         }
         if (mb_strlen($motDePasse) > 128) {
             $erreurs[] = 'Le mot de passe ne doit pas dépasser 128 caractères.';
