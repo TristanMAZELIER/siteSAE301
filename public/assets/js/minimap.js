@@ -1,25 +1,15 @@
-/**
- * Plan interactif (mini-carte) de la page de visite.
- *
- * Le serveur ne rend que le niveau du lieu courant (page plus légère) ; les autres niveaux sont
- * construits ici à la demande, à partir des données JSON de la page. Chaque point est un vrai
- * lien (<a href>) : le plan reste utilisable sans JavaScript, au clavier et au lecteur d'écran.
- *
- * Fonctions : changement de niveau, repère « tu es ici », numéros des étapes du parcours,
- * lieux hors parcours atténués, filtres par département (légende), agrandissement dans un dialogue.
- */
 import { qs, qsa, urlSite, ouvrirDialogue, fermerDialogue, annoncer } from './ui.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export class Minimap {
     /**
-     * @param {HTMLElement} racine élément [data-minimap]
+     * @param {HTMLElement} racine
      * @param {object} options
-     * @param {Array<object>} options.niveaux { etage, nom, court, plan, largeur, hauteur }
-     * @param {Array<object>} options.lieux { id, nom, type, departement, etage, plan_x, plan_y }
-     * @param {number} options.idCourant lieu affiché
-     * @param {number[]} [options.etapes] identifiants des lieux du parcours, dans l'ordre
+     * @param {Array<object>} options.niveaux
+     * @param {Array<object>} options.lieux
+     * @param {number} options.idCourant
+     * @param {number[]} [options.etapes]
      */
     constructor(racine, { niveaux, lieux, idCourant, etapes = [] }) {
         this.racine = racine;
@@ -44,7 +34,6 @@ export class Minimap {
         this.actualiser();
     }
 
-    /* ---------- Construction d'un niveau à partir des données ---------- */
 
     construireNiveau(niveau) {
         const figure = document.createElement('figure');
@@ -98,7 +87,6 @@ export class Minimap {
         return lien;
     }
 
-    /* ---------- État des points : courant, parcours, filtres ---------- */
 
     numeroEtape(id) {
         const index = this.etapes.indexOf(Number(id));
@@ -140,7 +128,6 @@ export class Minimap {
             }
             texte.textContent = String(numero);
         }
-        // Le point courant est dessiné en dernier pour rester au-dessus de ses voisins.
         if (courant && lien.parentNode && lien.parentNode.lastElementChild !== lien) {
             lien.parentNode.append(lien);
         }
@@ -152,7 +139,6 @@ export class Minimap {
         }
     }
 
-    /** Nouveau lieu courant : le plan bascule sur son niveau. */
     definirCourant(id) {
         this.idCourant = Number(id);
         const lieu = this.lieux.get(this.idCourant);
@@ -166,8 +152,6 @@ export class Minimap {
         this.etapes = etapes.map(Number);
         this.actualiser();
     }
-
-    /* ---------- Niveaux ---------- */
 
     initialiserNiveaux() {
         if (!this.groupeNiveaux || this.niveaux.length < 2) {
@@ -206,8 +190,6 @@ export class Minimap {
         });
     }
 
-    /* ---------- Filtres par département (dans la légende) ---------- */
-
     initialiserFiltres() {
         if (!this.legende) {
             return;
@@ -243,8 +225,6 @@ export class Minimap {
         this.legende.setAttribute('aria-label', 'Légende du plan : active ou désactive un département pour afficher ou masquer ses lieux');
     }
 
-    /* ---------- Plan agrandi (dialogue) ---------- */
-
     initialiserAgrandissement() {
         if (!this.boutonAgrandir || !(this.dialogue instanceof HTMLDialogElement)) {
             return;
@@ -252,7 +232,6 @@ export class Minimap {
         const corps = qs('[data-dialogue-plan-corps]', this.dialogue);
         this.boutonAgrandir.title = 'Agrandir le plan';
         this.boutonAgrandir.addEventListener('click', () => {
-            // Le plan est déplacé (et non copié) dans le dialogue : un seul jeu de liens et d'états.
             this.ancreVue = document.createComment('plan');
             this.vue.before(this.ancreVue);
             const conteneur = document.createElement('div');

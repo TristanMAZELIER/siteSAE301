@@ -1,16 +1,3 @@
-/**
- * A02 — Fiche d'un lieu, édition sans rechargement de page.
- *
- * Sans JavaScript, chaque formulaire est envoyé au serveur et les angles se saisissent en degrés.
- * Avec JavaScript :
- * - la photo 360° du lieu s'affiche avec ses flèches et ses points d'information ; un clic sur un
- *   repère ouvre sa fiche ; « Viser sur la photo » remplit les angles d'un clic (ou au clavier) ;
- * - les angles saisis à la main déplacent un repère provisoire, pour vérifier avant d'enregistrer ;
- * - flèches et points s'ajoutent, se modifient et se suppriment par l'API (degrés → radians) ;
- * - les informations du lieu et sa position sur le plan s'enregistrent sans recharger la page.
- *
- * Les dépôts de fichiers (photo 360°, vidéo) restent des envois classiques : conversion côté serveur.
- */
 import { qs, qsa, toast, annoncer, afficherErreurs, effacerErreurs, afficherRetour, pendantEnvoi, cloner, remplir, defilement } from '../ui.js';
 import { lire, envoyer, modifier, supprimer } from '../api.js';
 import { Viewer360 } from '../viewer360.js';
@@ -23,23 +10,17 @@ const idSalle = detail ? Number(detail.salle.id) : null;
 const CLE_MESSAGE = 'admin-lieu-message';
 
 let visionneuse = null;
-/** Formulaire dont le repère provisoire est affiché sur la photo. */
 let formulaireBrouillon = null;
 
 const formatPourcentage = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const limiter = (valeur, min, max) => Math.min(max, Math.max(min, valeur));
 const angles = (yaw, pitch) => `${versDegres(yaw)}° / ${versDegres(pitch)}°`;
 
-/** Même coupe que la fonction PHP extrait() : espaces normalisés, points de suspension. */
 function extrait(texte, longueur = 140) {
     const propre = String(texte || '').replace(/\s+/g, ' ').trim();
 
     return propre.length > longueur ? `${propre.slice(0, longueur - 1).trimEnd()}…` : propre;
 }
-
-/* -------------------------------------------------------------------------
-   Visionneuse 360° de l'éditeur
-   ------------------------------------------------------------------------- */
 
 function marqueursEditeur(lieu) {
     return marqueursLieu(lieu).map((marqueur) => ({
@@ -50,7 +31,6 @@ function marqueursEditeur(lieu) {
     }));
 }
 
-/** Un clic sur un repère de la photo ouvre sa fiche dans la liste. */
 function ouvrirRepere(marqueur) {
     const element = document.getElementById(`${marqueur.type === 'lien' ? 'lien' : 'point'}-${marqueur.donnees.id}`);
     if (!element) {
@@ -87,7 +67,6 @@ function initialiserVisionneuse() {
         surMarqueur: (marqueur) => ouvrirRepere(marqueur),
     });
     if (!visionneuse.estWebGL) {
-        // Sans WebGL : photo défilante (ou message « à venir ») ; les angles se saisissent à la main.
         visionneuse.charger(optionsPanorama(detail));
 
         return;
@@ -99,7 +78,6 @@ function initialiserVisionneuse() {
     });
 }
 
-/** Valeurs d'angle (degrés) d'un formulaire, ou null si l'un des champs est vide ou non numérique. */
 function lireAngles(formulaire) {
     const yaw = formulaire.elements.namedItem('yaw');
     const pitch = formulaire.elements.namedItem('pitch');
@@ -111,7 +89,6 @@ function lireAngles(formulaire) {
     return Number.isFinite(valeurs.yaw) && Number.isFinite(valeurs.pitch) ? valeurs : null;
 }
 
-/** Repère provisoire à la position saisie dans un formulaire (null : effacé). */
 function afficherBrouillon(formulaire, { orienter = false } = {}) {
     if (!visionneuse || !visionneuse.estWebGL) {
         return;
@@ -141,7 +118,6 @@ function effacerBrouillon(formulaire) {
     }
 }
 
-/** « Viser sur la photo » : le prochain clic (ou Entrée sur la vue) remplit les angles du formulaire. */
 function viser(bouton) {
     if (!visionneuse || !visionneuse.estWebGL) {
         return;
@@ -168,18 +144,12 @@ function viser(bouton) {
             annoncer('Visée annulée : les angles du formulaire sont inchangés.');
         },
     });
-    // La vue part de la position déjà saisie (repère existant ou valeurs par défaut).
     const valeurs = bouton.form ? lireAngles(bouton.form) : null;
     if (actif && valeurs) {
         visionneuse.regarder(versRadians(valeurs.yaw), limiter(versRadians(valeurs.pitch), -0.6, 0.6), { duree: 400 });
     }
 }
 
-/* -------------------------------------------------------------------------
-   Listes des flèches et des points d'information
-   ------------------------------------------------------------------------- */
-
-/** Clone un gabarit <template> en remplaçant le jeton __ID__ dans tous les attributs. */
 function creerElement(idGabarit, id) {
     const element = cloner(idGabarit);
     for (const noeud of [element, ...element.querySelectorAll('*')]) {
@@ -193,7 +163,6 @@ function creerElement(idGabarit, id) {
     return element;
 }
 
-/** Valeur d'un champ, mémorisée comme valeur initiale (le bouton « réinitialiser » du navigateur y revient). */
 function definirValeur(champ, valeur) {
     if (!champ) {
         return;
@@ -245,10 +214,6 @@ function remplirPoint(element, point, creation) {
     }
 }
 
-/**
- * Aligne une liste de la page sur les données du serveur : éléments retirés, ajoutés (gabarit),
- * textes mis à jour. Les champs d'un élément existant ne sont pas touchés (saisie en cours préservée).
- */
 function synchroniserListe(liste, elements, prefixe, gabarit, remplissage) {
     if (!liste) {
         return;
@@ -297,12 +262,10 @@ function synchroniser(nouveau) {
     }
 }
 
-/** Relit la fiche complète du lieu après une modification (noms des destinations, ordre…). */
 async function actualiser() {
     synchroniser(await lire('admin/salle.php', { id: idSalle }));
 }
 
-/** Contrôle des angles avant envoi (degrés) ; renvoie les erreurs par nom de champ. */
 function verifierAngles(formulaire) {
     const erreurs = {};
     const yaw = formulaire.elements.namedItem('yaw');
@@ -319,7 +282,6 @@ function verifierAngles(formulaire) {
     return erreurs;
 }
 
-/** Après une suppression, le focus va au repère suivant ou, à défaut, au titre de la liste. */
 function focusApresSuppression(element, section) {
     const suivant = element.nextElementSibling || element.previousElementSibling;
     const cible = suivant ? qs('.repere__edition > summary', suivant) : document.getElementById(section);
@@ -459,13 +421,11 @@ function initialiserReperes() {
                     await traiterPoint(formulaire, point);
                 }
             } catch (erreur) {
-                // L'API nomme « position » une erreur sur les deux angles : rattachée au champ horizontal.
                 signalerErreur(formulaire, erreur, { position: 'yaw' });
             }
         });
     });
 
-    // Angles saisis au clavier : repère provisoire en direct, vue orientée quand la saisie est validée.
     section.addEventListener('input', (evenement) => {
         if (evenement.target.matches('[data-angle]')) {
             afficherBrouillon(evenement.target.form);
@@ -477,7 +437,6 @@ function initialiserReperes() {
         }
     });
 
-    // Fiche d'un repère ouverte : la vue se tourne vers lui ; fermée : son repère provisoire disparaît.
     section.addEventListener('toggle', (evenement) => {
         const details = evenement.target;
         if (!(details instanceof HTMLDetailsElement) || !details.classList.contains('repere__edition')) {
@@ -498,9 +457,6 @@ function initialiserReperes() {
     }, true);
 }
 
-/* -------------------------------------------------------------------------
-   Informations du lieu
-   ------------------------------------------------------------------------- */
 
 const LIBELLES_PHOTO = { disponible: 'En ligne', a_venir: 'Fichier à déposer', manquante: 'Aucune photo' };
 
@@ -553,7 +509,6 @@ function initialiserInformations() {
             description: champ('description').value,
             panorama: champ('panorama').value.trim(),
         };
-        // Description de la vidéo : seulement si le lieu a une vidéo (sinon la valeur en base est gardée).
         if (champ('video_description')) {
             corps.video_description = champ('video_description').value;
         }
@@ -563,7 +518,6 @@ function initialiserInformations() {
             try {
                 const reponse = await modifier('admin/salle.php', corps, { parametres: { id: idSalle } });
                 const salle = reponse.salle;
-                // Le niveau et la photo conditionnent le plan, les flèches et les médias : page rechargée.
                 if (Number(salle.etage) !== avant.etage || (salle.panorama || '') !== avant.panorama) {
                     window.sessionStorage.setItem(CLE_MESSAGE, `Informations de « ${salle.nom} » enregistrées.`);
                     window.location.reload();
@@ -583,9 +537,6 @@ function initialiserInformations() {
     });
 }
 
-/* -------------------------------------------------------------------------
-   Position sur le plan du niveau
-   ------------------------------------------------------------------------- */
 
 function legendePosition() {
     const legende = qs('[data-legende-position]');
@@ -711,10 +662,6 @@ function initialiserPosition() {
         });
     });
 }
-
-/* -------------------------------------------------------------------------
-   Initialisation (fiche d'un lieu existant ; la création reste un envoi classique)
-   ------------------------------------------------------------------------- */
 
 if (detail) {
     const message = window.sessionStorage.getItem(CLE_MESSAGE);

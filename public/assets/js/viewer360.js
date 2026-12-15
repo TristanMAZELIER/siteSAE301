@@ -1,24 +1,4 @@
-/**
- * Visionneuse de photos sphériques (équirectangulaires, rapport 2:1) en WebGL 1, sans bibliothèque.
- *
- * Principe : la photo est plaquée à l'intérieur d'une sphère ; la caméra, placée au centre,
- * pivote selon deux angles :
- *   - yaw   (lacet) : 0 = centre de l'image = nord du plan, positif vers la droite ;
- *   - pitch (tangage) : 0 = horizon, positif vers le haut.
- * Direction d'un point : d(yaw, pitch) = (sin yaw · cos pitch, sin pitch, −cos yaw · cos pitch).
- * Matrice de vue V = Rx(−pitch) · Ry(yaw) ; projection perspective (champ vertical de 30° à 100°).
- *
- * Fonctions :
- *   - glisser (souris, doigt), pincer et molette (si la vue a le focus) pour zoomer, inertie ;
- *   - clavier : flèches, + / −, 0 (recentrer), Entrée en mode « placement » ;
- *   - marqueurs HTML (vrais <button>) projetés sur la vue : déplacements et points d'information ;
- *   - plein écran (API Fullscreen ou repli CSS), gyroscope du téléphone, rotation automatique
- *     (jamais par défaut, désactivée si l'utilisateur limite les animations) ;
- *   - mode « placement » : clic sur la photo → { yaw, pitch } (administration, propositions) ;
- *   - rendu à la demande (aucune image calculée quand rien ne bouge) ;
- *   - écoconception : version 2048 px d'abord, 4096 px seulement en zoom ou en plein écran ;
- *   - repli sans WebGL : photo défilable horizontalement.
- */
+
 import { mouvementReduit, changerIcone, annoncer } from './ui.js';
 import { dessinerPanoramaProvisoire } from './panorama-placeholder.js';
 
@@ -28,7 +8,7 @@ const FOV_MAX = 100;
 const FOV_DEFAUT = 75;
 const PITCH_MAX = 85 * DEG;
 const FOV_HD = 60;
-const VITESSE_CLAVIER = 50 * DEG / 1000; // rad/ms touche maintenue
+const VITESSE_CLAVIER = 50 * DEG / 1000;
 const PAS_CLAVIER = 3 * DEG;
 const VITESSE_ROTATION_AUTO = 4 * DEG / 1000;
 const SEGMENTS_LONGITUDE = 64;
@@ -52,23 +32,16 @@ void main() {
     gl_FragColor = texture2D(uTexture, vUv);
 }`;
 
-/* -------------------------------------------------------------------------
-   Outils mathématiques
-   ------------------------------------------------------------------------- */
-
 const limiter = (valeur, min, max) => Math.min(max, Math.max(min, valeur));
 
-/** Angle ramené dans ]−π, π]. */
 export const normaliserAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
-/** Plus petit écart signé entre deux angles. */
 const ecartAngle = (vers, depuis) => normaliserAngle(vers - depuis);
 
 const estPuissanceDeDeux = (n) => n > 0 && (n & (n - 1)) === 0;
 
 const puissanceDeDeuxInferieure = (n) => 2 ** Math.floor(Math.log2(Math.max(1, n)));
 
-/** Produit de deux matrices 4×4 stockées par colonnes (convention WebGL). */
 function multiplier(a, b) {
     const resultat = new Float32Array(16);
     for (let colonne = 0; colonne < 4; colonne += 1) {
@@ -110,7 +83,6 @@ function rotationX(angle) {
     return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]);
 }
 
-/** Sphère de rayon 1 : sommets, coordonnées de texture et indices des triangles. */
 function sphere(segmentsLongitude, segmentsLatitude) {
     const positions = [];
     const uvs = [];
@@ -166,7 +138,6 @@ function creerProgramme(gl) {
     return programme;
 }
 
-/** Charge et décode une image du site (même origine : aucune requête externe). */
 function chargerImage(url) {
     return new Promise((resoudre, rejeter) => {
         const image = new Image();
@@ -187,7 +158,6 @@ function chargerImage(url) {
     });
 }
 
-/** Économie de données demandée par le navigateur (mode « économiseur de données »). */
 const economieDonnees = () => Boolean(navigator.connection && navigator.connection.saveData);
 
 /* -------------------------------------------------------------------------
@@ -196,15 +166,14 @@ const economieDonnees = () => Boolean(navigator.connection && navigator.connecti
 
 export class Viewer360 {
     /**
-     * @param {HTMLElement} cadre élément .visionneuse__cadre
+     * @param {HTMLElement} cadre
      * @param {object} [options]
-     * @param {string} [options.libelle] nom accessible de la vue
-     * @param {string} [options.idAide] id du texte d'aide (aria-describedby)
-     * @param {(marqueur: object, evenement: Event) => void} [options.surMarqueur] activation d'un marqueur
-     * @param {(vue: {yaw: number, pitch: number, fov: number}) => void} [options.surVue] après chaque rendu
+     * @param {string} [options.libelle]
+     * @param {string} [options.idAide]
+     * @param {(marqueur: object, evenement: Event) => void} [options.surMarqueur]
+     * @param {(vue: {yaw: number, pitch: number, fov: number}) => void} [options.surVue]
      * @param {(actif: boolean) => void} [options.surPleinEcran]
-     * @param {boolean} [options.montrerUneFleche] à l'arrivée dans un lieu, pivoter si besoin pour
-     *        qu'au moins une flèche de déplacement soit visible (visite ; pas dans les aperçus)
+     * @param {boolean} [options.montrerUneFleche]
      */
     constructor(cadre, options = {}) {
         this.cadre = cadre;
@@ -272,8 +241,6 @@ export class Viewer360 {
         cadre.insertBefore(this.calque, commandes);
         this.ecouter();
     }
-
-    /* ---------- Initialisation WebGL ---------- */
 
     creerContexte() {
         const attributs = {
@@ -397,12 +364,8 @@ export class Viewer360 {
         this.toile.setAttribute('aria-label', libelle);
     }
 
-    /* ---------- Chargement des panoramas ---------- */
 
     /**
-     * Affiche un panorama. Les marqueurs fournis remplacent les anciens au moment où la nouvelle
-     * photo apparaît (jamais de flèches de la salle B sur la photo de la salle A).
-     *
      * @param {{url?: string|null, urlMobile?: string|null, nom?: string, departement?: string, niveau?: string,
      *          vue?: {yaw?: number, pitch?: number, fov?: number}, marqueurs?: object[]}} lieu
      * @returns {Promise<void>}
@@ -474,7 +437,6 @@ export class Viewer360 {
         this.verifierQualite();
     }
 
-    /** Version 4096 px chargée en arrière-plan seulement si elle apporte quelque chose. */
     verifierQualite() {
         const source = this.source;
         if (!this.estWebGL || !source || this.qualite !== 'mobile' || !source.url || source.url === source.urlMobile) {
@@ -497,7 +459,6 @@ export class Viewer360 {
             .catch((erreur) => console.warn('[Visionneuse]', erreur.message));
     }
 
-    /** Envoie une image (ou un canvas) dans la carte graphique, en puissance de deux pour les mipmaps. */
     definirTexture(source, qualite) {
         const gl = this.gl;
         if (!gl || gl.isContextLost()) {
@@ -538,7 +499,6 @@ export class Viewer360 {
         this.qualite = qualite;
     }
 
-    /** Après une perte du contexte graphique (veille, pilote) : on renvoie la photo courante. */
     rechargerTexture() {
         if (!this.source) {
             return;
@@ -566,7 +526,6 @@ export class Viewer360 {
             indicateur.setAttribute('aria-hidden', 'true');
             indicateur.textContent = 'Chargement de la vue à 360°…';
             this.indicateurChargement = indicateur;
-            // Affiché seulement si le chargement dure : pas de clignotement sur une connexion rapide.
             this.minuterieChargement = window.setTimeout(() => this.cadre.append(indicateur), 250);
         } else if (!actif && this.indicateurChargement) {
             window.clearTimeout(this.minuterieChargement);
@@ -586,8 +545,6 @@ export class Viewer360 {
             : 'Vue provisoire : photo 360° à venir';
         this.etiquetteProvisoire.hidden = !actif;
     }
-
-    /* ---------- Repli sans WebGL : photo défilable ---------- */
 
     preparerRepli() {
         if (!this.repli) {
@@ -658,8 +615,6 @@ export class Viewer360 {
         }
     }
 
-    /* ---------- Marqueurs ---------- */
-
     /**
      * @param {Array<{id: string, type: 'lien'|'info', yaw: number, pitch: number, libelle: string,
      *                etiquette?: string, classes?: string[], donnees?: any}>} liste
@@ -688,7 +643,6 @@ export class Viewer360 {
                     this.options.surMarqueur(marqueur, evenement);
                 }
             });
-            // Au clavier, le marqueur qui reçoit le focus est amené dans le champ de vision.
             bouton.addEventListener('focus', () => {
                 if (bouton.matches(':focus-visible')) {
                     this.amenerDansLeChamp(marqueur);
@@ -704,7 +658,6 @@ export class Viewer360 {
         this.demanderRendu();
     }
 
-    /** Marqueur provisoire (point en cours de placement), ou null pour l'effacer. */
     definirBrouillon(position, libelle = 'Point placé ici') {
         if (this.brouillon) {
             this.brouillon.element.remove();
@@ -726,11 +679,6 @@ export class Viewer360 {
     }
 
     /**
-     * Vue de départ qui montre au moins une flèche de déplacement. Sur un téléphone tenu
-     * verticalement, le champ horizontal est étroit : si aucune flèche n'est visible depuis la vue
-     * demandée, la vue pivote juste assez pour faire entrer la plus proche dans le champ, avec une
-     * marge pour son étiquette. Le bouton « Recentrer » ramène ensuite à cette vue.
-     *
      * @param {{yaw: number, pitch: number, fov: number}} vue
      * @param {Array<{type: string, yaw: number}>|null} marqueurs
      * @returns {{yaw: number, pitch: number, fov: number}}
@@ -768,7 +716,6 @@ export class Viewer360 {
         }
     }
 
-    /** Position à l'écran (pixels CSS) d'une direction, ou null si elle est derrière la caméra. */
     projeter(yaw, pitch) {
         const dx = Math.sin(yaw) * Math.cos(pitch);
         const dy = Math.sin(pitch);
@@ -791,7 +738,6 @@ export class Viewer360 {
         return { x: largeur / 2 + (x1 / -z2) * k, y: hauteur / 2 - (y2 / -z2) * k };
     }
 
-    /** Direction { yaw, pitch } visée par un point de l'écran (pixels CSS relatifs à la vue). */
     depuisEcran(x, y) {
         const largeur = this.toile.clientWidth;
         const hauteur = this.toile.clientHeight;
@@ -826,15 +772,12 @@ export class Viewer360 {
         }
     }
 
-    /* ---------- Vue : orientation et zoom ---------- */
-
     appliquerVue({ yaw = this.yaw, pitch = this.pitch, fov = this.fov }) {
         this.yaw = normaliserAngle(yaw);
         this.pitch = limiter(pitch, -PITCH_MAX, PITCH_MAX);
         this.fov = limiter(fov, FOV_MIN, FOV_MAX);
     }
 
-    /** Oriente la vue (en douceur, sauf si l'utilisateur limite les animations). */
     regarder(yaw, pitch, { fov = this.fov, duree = 500 } = {}) {
         const cible = {
             yaw: this.yaw + ecartAngle(yaw, this.yaw),
@@ -842,7 +785,6 @@ export class Viewer360 {
             fov: limiter(fov, FOV_MIN, FOV_MAX),
         };
         if (this.gyro) {
-            // Le capteur pilote l'orientation : on décale simplement sa référence horizontale.
             if (this.gyro.decalage !== null) {
                 this.gyro.decalage += ecartAngle(cible.yaw, this.yaw);
             }
@@ -898,7 +840,6 @@ export class Viewer360 {
         return { yaw: this.yaw, pitch: this.pitch, fov: this.fov };
     }
 
-    /* ---------- Boucle de rendu (à la demande) ---------- */
 
     demanderRendu() {
         if (this.estWebGL && !this.rafId) {
@@ -1005,7 +946,6 @@ export class Viewer360 {
         gl.drawElements(gl.TRIANGLES, this.nombreIndices, gl.UNSIGNED_SHORT, 0);
     }
 
-    /* ---------- Souris, doigts, molette ---------- */
 
     surPointeurBas(evenement) {
         if (evenement.pointerType === 'mouse' && evenement.button !== 0) {
@@ -1124,8 +1064,6 @@ export class Viewer360 {
         }, 1800);
     }
 
-    /* ---------- Clavier ---------- */
-
     surToucheBas(evenement) {
         if (evenement.target !== this.toile || evenement.altKey || evenement.metaKey) {
             return;
@@ -1169,8 +1107,6 @@ export class Viewer360 {
         }
     }
 
-    /* ---------- Rotation automatique ---------- */
-
     definirRotationAuto(actif) {
         this.rotationAuto = Boolean(actif) && !mouvementReduit();
         if (this.boutons.rotation) {
@@ -1181,7 +1117,6 @@ export class Viewer360 {
         }
     }
 
-    /* ---------- Plein écran ---------- */
 
     estPleinEcran() {
         return this.pleinEcranSimule
@@ -1202,7 +1137,6 @@ export class Viewer360 {
 
                 return;
             } catch {
-                // refusé (iframe, réglage) : repli sur le plein écran simulé en CSS
             }
         }
         this.pleinEcranSimule = true;
@@ -1225,7 +1159,6 @@ export class Viewer360 {
             try {
                 await sortie.call(document);
             } catch {
-                // déjà sorti
             }
         }
     }
@@ -1253,13 +1186,11 @@ export class Viewer360 {
         this.verifierQualite();
     }
 
-    /* ---------- Gyroscope ---------- */
 
     static gyroscopePossible() {
         return 'DeviceOrientationEvent' in window && window.matchMedia('(pointer: coarse)').matches;
     }
 
-    /** Active l'orientation par le capteur du téléphone (autorisation demandée sur iOS). */
     async activerGyroscope() {
         if (!Viewer360.gyroscopePossible()) {
             throw new Error('Gyroscope non disponible sur cet appareil.');
@@ -1308,7 +1239,6 @@ export class Viewer360 {
         }
     }
 
-    /** Direction visée par le dos du téléphone (repère terrestre : x est, y nord, z haut). */
     surOrientation(evenement) {
         const a = evenement.alpha * DEG;
         const b = evenement.beta * DEG;
@@ -1330,8 +1260,6 @@ export class Viewer360 {
         this.appliquerVue({ yaw: cap + this.gyro.decalage, pitch });
         this.demanderRendu();
     }
-
-    /* ---------- Mode placement : choisir une direction sur la photo ---------- */
 
     /**
      * @param {{consigne?: string, surChoix: (position: {yaw: number, pitch: number}) => void, surAnnulation?: () => void}} options
@@ -1391,10 +1319,8 @@ export class Viewer360 {
         this.elementsChoix = null;
     }
 
-    /* ---------- Barre de commandes ---------- */
 
     /**
-     * Relie une barre de boutons [data-commande] à la visionneuse.
      * @param {HTMLElement} barre
      * @param {{surErreur?: (message: string) => void}} [options]
      */
@@ -1456,7 +1382,6 @@ export class Viewer360 {
         }
     }
 
-    /* ---------- Fin de vie ---------- */
 
     detruire() {
         this.abandon.abort();

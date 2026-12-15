@@ -1,25 +1,6 @@
-/**
- * Socle JavaScript du back-office, chargé sur toutes les pages d'administration (connexion comprise).
- *
- * Amélioration progressive : chaque formulaire fonctionne sans JavaScript (envoi classique puis
- * redirection, motif Post/Redirect/Get). Ce module ajoute :
- * - le menu latéral repliable sur petit écran (et le lien d'évitement « Aller au menu ») ;
- * - une boîte de confirmation accessible avant les actions sensibles ([data-confirmer]),
- *   à la place de la fenêtre native confirm() qui ne peut être ni mise en forme ni traduite ;
- * - le bouton « Afficher / Masquer » des champs de mot de passe ;
- * - des outils partagés par les modules de page (données de la page, compteurs du menu, angles).
- *
- * Les modules de page importent ce fichier : une même URL donne une même instance de module,
- * l'initialisation n'a donc lieu qu'une fois.
- */
 import { qs, qsa, icone, changerIcone, ouvrirDialogue, annoncer, afficherErreurs, toast } from '../ui.js';
 import { ErreurApi } from '../api.js';
 
-/* -------------------------------------------------------------------------
-   Outils partagés
-   ------------------------------------------------------------------------- */
-
-/** Données publiées par le serveur dans <script type="application/json" id="donnees-page">. */
 export function donneesPage() {
     const script = document.getElementById('donnees-page');
     if (!script) {
@@ -34,19 +15,13 @@ export function donneesPage() {
 
 const formatNombre = new Intl.NumberFormat('fr-FR');
 
-/** Nombre au format français (espace fine comme séparateur de milliers). */
 export const nombre = (valeur) => formatNombre.format(Number(valeur) || 0);
 
-/** Degrés (formulaires) → radians (API), arrondis au millième comme le fait le serveur. */
 export const versRadians = (degres) => Math.round((Number(degres) || 0) * (Math.PI / 180) * 1000) / 1000;
 
-/** Radians (API) → degrés affichés dans les formulaires, arrondis au dixième. */
 export const versDegres = (radians) => Math.round((Number(radians) || 0) * (180 / Math.PI) * 10) / 10;
 
-/**
- * Met à jour un compteur du menu latéral (« Contributions 3 en attente »).
- * Le compteur est masqué à zéro, comme le fait le gabarit côté serveur.
- */
+
 export function mettreAJourCompteur(cle, valeur) {
     const total = Math.max(0, Math.round(Number(valeur) || 0));
     qsa(`[data-compteur="${cle}"]`).forEach((compteur) => {
@@ -59,12 +34,9 @@ export function mettreAJourCompteur(cle, valeur) {
 }
 
 /**
- * Affiche l'erreur d'un appel d'API : messages sous les champs (statut 422) ou notification.
- * Les blocs repliés qui contiennent un champ en erreur sont dépliés pour que le focus puisse s'y poser.
- *
  * @param {HTMLFormElement} formulaire
  * @param {unknown} erreur
- * @param {Record<string, string>} [correspondances] nom d'erreur de l'API → nom du champ du formulaire
+ * @param {Record<string, string>} [correspondances] 
  */
 export function signalerErreur(formulaire, erreur, correspondances = {}) {
     if (erreur instanceof ErreurApi && erreur.estValidation && formulaire) {
@@ -90,7 +62,6 @@ export function signalerErreur(formulaire, erreur, correspondances = {}) {
     toast(message, { type: 'erreur' });
 }
 
-/** Texte visible d'un bouton (sans les icônes ni les compléments réservés aux lecteurs d'écran). */
 function texteVisible(element) {
     if (!element) {
         return '';
@@ -101,9 +72,6 @@ function texteVisible(element) {
     return copie.textContent.replace(/\s+/g, ' ').trim();
 }
 
-/* -------------------------------------------------------------------------
-   Menu latéral repliable (petits écrans)
-   ------------------------------------------------------------------------- */
 
 function initialiserMenu() {
     const bouton = qs('.admin-entete__bascule');
@@ -125,7 +93,6 @@ function initialiserMenu() {
         if (evenement.key !== 'Escape' || grandEcran.matches || bouton.getAttribute('aria-expanded') !== 'true') {
             return;
         }
-        // Échap ferme d'abord un dialogue ouvert (géré par le navigateur), pas le menu.
         if (document.querySelector('dialog[open]')) {
             return;
         }
@@ -135,7 +102,6 @@ function initialiserMenu() {
         }
     });
 
-    // Le lien d'évitement « Aller au menu du back-office » ouvre le tiroir avant d'y placer le focus.
     qsa('a[href="#navigation-admin"]').forEach((lien) => {
         lien.addEventListener('click', (evenement) => {
             if (grandEcran.matches) {
@@ -148,10 +114,6 @@ function initialiserMenu() {
     });
 }
 
-/* -------------------------------------------------------------------------
-   Confirmation des actions sensibles
-   ------------------------------------------------------------------------- */
-
 let dialogueConfirmation = null;
 
 function creerDialogueConfirmation() {
@@ -162,7 +124,6 @@ function creerDialogueConfirmation() {
     dialogue.setAttribute('aria-labelledby', 'titre-confirmation');
     dialogue.setAttribute('aria-describedby', 'texte-confirmation');
 
-    // method="dialog" : le bouton utilisé ferme le dialogue et devient sa valeur de retour.
     const formulaire = document.createElement('form');
     formulaire.method = 'dialog';
 
@@ -183,7 +144,6 @@ function creerDialogueConfirmation() {
 
     const actions = document.createElement('div');
     actions.className = 'dialogue__actions';
-    // « Annuler » vient en premier : c'est lui qui reçoit le focus à l'ouverture (choix le plus sûr).
     const annuler = document.createElement('button');
     annuler.type = 'submit';
     annuler.value = 'non';
@@ -206,10 +166,8 @@ function creerDialogueConfirmation() {
 }
 
 /**
- * Demande une confirmation dans un dialogue modal.
- *
  * @param {{message: string, libelle?: string, danger?: boolean, declencheur?: HTMLElement|null}} options
- * @returns {Promise<boolean>} true si l'utilisateur confirme (Échap, « Annuler » ou clic à côté : false)
+ * @returns {Promise<boolean>} 
  */
 export function confirmer({ message, libelle = 'Confirmer', danger = false, declencheur = document.activeElement }) {
     if (!dialogueConfirmation) {
@@ -234,12 +192,9 @@ export function confirmer({ message, libelle = 'Confirmer', danger = false, decl
     });
 }
 
-/** Formulaires dont l'envoi vient d'être confirmé : le prochain événement submit passe. */
 const confirmes = new WeakSet();
 
 function initialiserConfirmations() {
-    // Phase de capture : le dialogue s'interpose avant les modules de page (envoi en AJAX)
-    // comme avant l'envoi classique du navigateur.
     document.addEventListener('submit', (evenement) => {
         const formulaire = evenement.target;
         if (!(formulaire instanceof HTMLFormElement)) {
@@ -275,15 +230,11 @@ function initialiserConfirmations() {
             } else {
                 formulaire.requestSubmit();
             }
-            // Si la validation native a bloqué l'envoi, la prochaine tentative redemandera confirmation.
             confirmes.delete(formulaire);
         });
     }, true);
 }
 
-/* -------------------------------------------------------------------------
-   Afficher / masquer un mot de passe
-   ------------------------------------------------------------------------- */
 
 function initialiserMotsDePasse() {
     qsa('[data-afficher-mot-de-passe]').forEach((bouton) => {
@@ -291,13 +242,10 @@ function initialiserMotsDePasse() {
         if (!(champ instanceof HTMLInputElement)) {
             return;
         }
-        // Le texte visible (« Afficher ») est le premier nœud texte ; le complément masqué reste.
         const texte = Array.from(bouton.childNodes).find((noeud) => noeud.nodeType === Node.TEXT_NODE && noeud.textContent.trim() !== '');
         if (!texte) {
             return;
         }
-        // Un mot de passe affiché ne doit partir ni vers un correcteur orthographique en ligne
-        // ni être modifié par la majuscule automatique des claviers mobiles.
         champ.setAttribute('spellcheck', 'false');
         champ.setAttribute('autocapitalize', 'none');
         bouton.setAttribute('aria-controls', champ.id);
@@ -318,14 +266,6 @@ function initialiserMotsDePasse() {
     });
 }
 
-/* -------------------------------------------------------------------------
-   Champs invalides dans un bloc replié
-   ------------------------------------------------------------------------- */
-
-/**
- * Un champ invalide placé dans un <details> fermé ne peut pas recevoir le focus : le navigateur
- * bloquerait alors l'envoi sans rien afficher. Le bloc est déplié avant que l'erreur soit signalée.
- */
 function initialiserChampsReplies() {
     document.addEventListener('invalid', (evenement) => {
         const cible = evenement.target;
@@ -336,10 +276,6 @@ function initialiserChampsReplies() {
         }
     }, true);
 }
-
-/* -------------------------------------------------------------------------
-   Initialisation
-   ------------------------------------------------------------------------- */
 
 initialiserMenu();
 initialiserConfirmations();

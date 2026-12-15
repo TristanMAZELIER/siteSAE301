@@ -1,9 +1,3 @@
-/**
- * Fin de visite (D08) :
- * - réponse à « Cette visite t’a-t-elle aidé·e ? » sans rechargement (RG10) ;
- * - partage du lien de la visite (menu de partage du téléphone, sinon copie du lien).
- * Sans JavaScript, le formulaire est envoyé normalement à fin.php et le lien reste affiché, à copier.
- */
 import { qs, afficherRetour, changerIcone } from './ui.js';
 import { envoyer } from './api.js';
 
@@ -13,7 +7,6 @@ const retourPartage = qs('[data-retour-partage]');
 
 if (lienPartage && boutonPartage && retourPartage) {
     const peutPartager = typeof navigator.share === 'function';
-    // L'API presse-papiers n'existe que sur une page sécurisée (HTTPS ou localhost).
     const peutCopier = Boolean(navigator.clipboard && window.isSecureContext);
 
     const selectionner = () => {
@@ -51,7 +44,6 @@ if (lienPartage && boutonPartage && retourPartage) {
                     url: lienPartage.value,
                 });
             } catch (erreur) {
-                // Partage fermé par la personne : rien à signaler. Autre échec : copie du lien.
                 if (!erreur || erreur.name !== 'AbortError') {
                     if (peutCopier) {
                         await copier();
@@ -62,7 +54,6 @@ if (lienPartage && boutonPartage && retourPartage) {
             }
         });
     }
-    // Le focus dans le champ (clic ou clavier) sélectionne tout le lien, prêt à copier.
     lienPartage.addEventListener('focus', () => lienPartage.select());
 }
 
@@ -73,7 +64,7 @@ if (formulaire && retour) {
     formulaire.addEventListener('submit', async (evenement) => {
         const bouton = evenement.submitter;
         if (!bouton || bouton.name !== 'aide') {
-            return; // envoi classique si le navigateur ne connaît pas le bouton utilisé
+            return; 
         }
         evenement.preventDefault();
         const boutons = formulaire.querySelectorAll('button');
@@ -88,7 +79,6 @@ if (formulaire && retour) {
             if (aide && aide.classList.contains('aide')) {
                 aide.hidden = true;
             }
-            // Le bouton utilisé disparaît : le focus va sur le message de remerciement.
             retour.tabIndex = -1;
             retour.focus();
         } catch (erreur) {

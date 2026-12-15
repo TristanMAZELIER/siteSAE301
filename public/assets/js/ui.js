@@ -1,28 +1,13 @@
-/**
- * Utilitaires d'interface partagés par toutes les pages (visiteur et administration).
- *
- * Amélioration progressive : chaque page fonctionne sans JavaScript. Ce module se contente
- * d'enrichir l'existant (menu repliable, messages refermables, compteurs de caractères,
- * notifications, dialogues) et fournit des outils aux scripts de page.
- * Aucune bibliothèque externe, aucun traceur.
- */
-
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/* -------------------------------------------------------------------------
-   Sélecteurs et préférences
-   ------------------------------------------------------------------------- */
 
 export const qs = (selecteur, parent = document) => parent.querySelector(selecteur);
 export const qsa = (selecteur, parent = document) => Array.from(parent.querySelectorAll(selecteur));
 
-/** L'utilisateur a demandé à limiter les animations (réglage du système). */
 export const mouvementReduit = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Comportement de défilement adapté aux préférences de mouvement. */
 export const defilement = () => (mouvementReduit() ? 'auto' : 'smooth');
 
-/** Chemin de base de l'application (« / » ou « /sous-dossier/ »), fourni par le serveur. */
 export function urlBase() {
     const meta = document.querySelector('meta[name="url-base"]');
     const base = meta && meta.content ? meta.content : '/';
@@ -30,18 +15,13 @@ export function urlBase() {
     return base.endsWith('/') ? base : `${base}/`;
 }
 
-/** URL absolue d'une page du site à partir d'un chemin relatif (« visite.php?salle=3 »). */
 export function urlSite(chemin = '') {
     return `${urlBase()}${String(chemin).replace(/^\/+/, '')}`;
 }
 
-/* -------------------------------------------------------------------------
-   Icônes (sprite SVG servi par le site, mis en cache)
-   ------------------------------------------------------------------------- */
 
 let spriteMemorise = null;
 
-/** URL du sprite, lue sur une icône rendue par le serveur pour garder son empreinte de version. */
 export function urlSprite() {
     if (spriteMemorise === null) {
         const use = document.querySelector('svg use[href*="icones.svg"]');
@@ -52,7 +32,6 @@ export function urlSprite() {
     return spriteMemorise;
 }
 
-/** Crée une icône décorative (masquée aux technologies d'assistance). */
 export function icone(nom, classe = 'icone') {
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', classe);
@@ -65,7 +44,6 @@ export function icone(nom, classe = 'icone') {
     return svg;
 }
 
-/** Change le pictogramme d'une icône existante (ex. plein écran → quitter le plein écran). */
 export function changerIcone(conteneur, nom) {
     const use = conteneur ? conteneur.querySelector('use') : null;
     if (use) {
@@ -73,11 +51,6 @@ export function changerIcone(conteneur, nom) {
     }
 }
 
-/* -------------------------------------------------------------------------
-   Gabarits <template> : clonage et remplissage sûrs (textContent uniquement)
-   ------------------------------------------------------------------------- */
-
-/** Clone le premier élément d'un <template id="…">. */
 export function cloner(idGabarit) {
     const gabarit = document.getElementById(idGabarit);
     if (!(gabarit instanceof HTMLTemplateElement) || !gabarit.content.firstElementChild) {
@@ -87,7 +60,6 @@ export function cloner(idGabarit) {
     return gabarit.content.firstElementChild.cloneNode(true);
 }
 
-/** Élément [data-champ="nom"] d'un clone (ou le clone lui-même). */
 export function champ(element, nom) {
     if (element.matches && element.matches(`[data-champ="${nom}"]`)) {
         return element;
@@ -96,10 +68,7 @@ export function champ(element, nom) {
     return element.querySelector(`[data-champ="${nom}"]`);
 }
 
-/**
- * Remplit les éléments [data-champ] d'un clone avec du texte brut : aucun HTML n'est
- * interprété, ce qui écarte toute injection de code par les contributions des visiteurs.
- */
+
 export function remplir(element, valeurs) {
     for (const [nom, valeur] of Object.entries(valeurs)) {
         const cible = champ(element, nom);
@@ -111,7 +80,6 @@ export function remplir(element, valeurs) {
     return element;
 }
 
-/** Texte sur plusieurs lignes : nœuds texte séparés par des <br> (équivalent de nl2br, sans HTML). */
 export function texteMultiligne(element, texte) {
     element.replaceChildren();
     String(texte ?? '').split(/\r\n|\r|\n/).forEach((ligne, index) => {
@@ -122,9 +90,6 @@ export function texteMultiligne(element, texte) {
     });
 }
 
-/* -------------------------------------------------------------------------
-   Dates (mêmes formulations que les fonctions PHP depuis() et format_date())
-   ------------------------------------------------------------------------- */
 
 const formatDateLongue = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
 const formatDateCourte = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -135,7 +100,6 @@ export function dateLongue(iso) {
     return Number.isNaN(date.getTime()) ? '' : formatDateLongue.format(date);
 }
 
-/** « à l’instant », « il y a 3 h », « il y a 2 j », « le 05/01/2027 ». */
 export function depuis(iso) {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) {
@@ -158,7 +122,6 @@ export function depuis(iso) {
     return `le ${formatDateCourte.format(date)}`;
 }
 
-/** Remplit un élément <time> : date relative visible, date complète en info-bulle et en attribut. */
 export function remplirDate(time, iso) {
     if (!time) {
         return;
@@ -168,7 +131,6 @@ export function remplirDate(time, iso) {
     time.title = iso ? dateLongue(iso) : '';
 }
 
-/** Durée lisible, identique à format_duree() en PHP : « 45 s », « 1 min 15 s », « 10 min », « 1 h 05 ». */
 export function formatDuree(secondes) {
     const s = Math.max(0, Math.round(Number(secondes) || 0));
     if (s < 60) {
@@ -183,14 +145,10 @@ export function formatDuree(secondes) {
     return reste === 0 ? `${minutes} min` : `${minutes} min ${reste} s`;
 }
 
-/** Accord simple : pluriel(3, 'lieu', 'lieux') → « 3 lieux ». */
 export function pluriel(nombre, singulier, plurielForme = `${singulier}s`) {
     return `${nombre} ${Math.abs(nombre) > 1 ? plurielForme : singulier}`;
 }
 
-/* -------------------------------------------------------------------------
-   Annonces aux lecteurs d'écran (zones live)
-   ------------------------------------------------------------------------- */
 
 const regions = { polite: null, assertive: null };
 
@@ -208,10 +166,7 @@ function regionGlobale(niveau) {
     return regions[niveau];
 }
 
-/**
- * Lit un message aux utilisateurs de lecteur d'écran sans déplacer le focus.
- * La zone est vidée puis remplie au tour suivant, ce qui force la relecture d'un message identique.
- */
+
 export function annoncer(message, { assertif = false } = {}) {
     const locale = assertif ? null : document.querySelector('[data-annonce]');
     const region = locale || regionGlobale(assertif ? 'assertive' : 'polite');
@@ -221,9 +176,6 @@ export function annoncer(message, { assertif = false } = {}) {
     }, 80);
 }
 
-/* -------------------------------------------------------------------------
-   Notifications (toasts), avec action facultative (« Annuler ») et minuterie
-   ------------------------------------------------------------------------- */
 
 let pileToasts = null;
 
@@ -240,10 +192,6 @@ function pile() {
 }
 
 /**
- * Affiche une notification non bloquante.
- * La minuterie se met en pause tant que la souris survole la notification ou que le focus
- * s'y trouve (critère RGAA 13.1 : l'utilisateur garde la maîtrise des délais).
- *
  * @param {string} message
  * @param {{type?: 'info'|'succes'|'erreur', duree?: number, action?: {libelle: string, surClic: Function}, surExpiration?: Function, barre?: boolean}} options
  * @returns {{element: HTMLElement, fermer: Function}}
@@ -354,13 +302,8 @@ export function toast(message, { type = 'info', duree = 6000, action = null, sur
     return { element, fermer };
 }
 
-/* -------------------------------------------------------------------------
-   Dialogues natifs <dialog> (focus piégé et touche Échap gérés par le navigateur)
-   ------------------------------------------------------------------------- */
-
 const declencheurs = new WeakMap();
 
-/** Ouvre un dialogue modal et mémorise l'élément à qui rendre le focus à la fermeture. */
 export function ouvrirDialogue(dialogue, declencheur = document.activeElement) {
     if (!(dialogue instanceof HTMLDialogElement)) {
         return;
@@ -385,7 +328,6 @@ function initialiserDialogues() {
 
             return;
         }
-        // Clic sur le fond assombri (en dehors du rectangle du dialogue) : fermeture.
         const dialogue = evenement.target;
         if (dialogue instanceof HTMLDialogElement && dialogue.open && evenement.detail > 0) {
             const cadre = dialogue.getBoundingClientRect();
@@ -397,7 +339,6 @@ function initialiserDialogues() {
         }
     });
 
-    // Retour du focus sur le déclencheur (RGAA 7.1) pour tous les dialogues de la page.
     document.addEventListener('close', (evenement) => {
         const dialogue = evenement.target;
         if (!(dialogue instanceof HTMLDialogElement)) {
@@ -411,9 +352,6 @@ function initialiserDialogues() {
     }, true);
 }
 
-/* -------------------------------------------------------------------------
-   Erreurs de formulaire (RGAA 11.10 et 11.11 : message lié au champ, champ signalé)
-   ------------------------------------------------------------------------- */
 
 function creerMessageErreur(id, message) {
     const p = document.createElement('p');
@@ -444,7 +382,6 @@ function retirerDescriptionsErreur(element) {
     }
 }
 
-/** Retire toutes les erreurs affichées (par le serveur ou par JavaScript). */
 export function effacerErreurs(formulaire) {
     qsa('.champ__erreur', formulaire).forEach((p) => p.remove());
     qsa('[aria-invalid]', formulaire).forEach((element) => {
@@ -480,13 +417,10 @@ function resolutionParDefaut(formulaire, nom) {
 }
 
 /**
- * Affiche les erreurs de validation renvoyées par l'API ({ champ: message }).
- * Le premier champ en erreur reçoit le focus ; les messages sont reliés aux champs par aria-describedby.
- *
  * @param {HTMLFormElement} formulaire
  * @param {Record<string, string>} erreurs
  * @param {(nom: string) => ({champs: HTMLElement[], conteneur: HTMLElement, id: string}|null)} [resoudre]
- * @returns {string[]} messages qui n'ont pu être rattachés à aucun champ
+ * @returns {string[]}
  */
 export function afficherErreurs(formulaire, erreurs, resoudre = null) {
     effacerErreurs(formulaire);
@@ -527,7 +461,6 @@ export function afficherErreurs(formulaire, erreurs, resoudre = null) {
     return orphelins;
 }
 
-/** Message de retour (succès ou erreur) sous un formulaire, lu par les lecteurs d'écran. */
 export function afficherRetour(zone, message, type = 'succes') {
     if (!zone) {
         return;
@@ -547,11 +480,7 @@ export function afficherRetour(zone, message, type = 'succes') {
     zone.append(alerte);
 }
 
-/**
- * Empêche le double envoi et signale l'attente (aria-busy) pendant un appel réseau.
- * Un bouton désactivé perd le focus : s'il n'a pas été déplacé ailleurs entre-temps, il lui est rendu
- * à la fin de l'envoi (l'utilisateur du clavier reste là où il était).
- */
+
 export async function pendantEnvoi(formulaire, traitement) {
     const boutons = qsa('button[type="submit"], button:not([type])', formulaire);
     if (formulaire.getAttribute('aria-busy') === 'true') {
@@ -577,11 +506,6 @@ export async function pendantEnvoi(formulaire, traitement) {
     }
 }
 
-/* -------------------------------------------------------------------------
-   Compteurs de caractères des zones de texte
-   ------------------------------------------------------------------------- */
-
-/** Palier d'annonce du nombre de caractères restants : 50, 20 puis 0 (null au-delà de 50). */
 const palierDe = (reste) => [0, 20, 50].find((seuil) => reste <= seuil) ?? null;
 
 export function initialiserCompteurs(racine = document) {
@@ -603,7 +527,6 @@ export function initialiserCompteurs(racine = document) {
             if (maximum === 0) {
                 return;
             }
-            // Annonce discrète en approchant de la limite (le compteur visible n'est pas une zone live).
             const reste = maximum - longueur;
             const palier = palierDe(reste);
             if (palier !== null && (palierPrecedent === null || palier < palierPrecedent) && document.activeElement === zone) {
@@ -617,9 +540,6 @@ export function initialiserCompteurs(racine = document) {
     });
 }
 
-/* -------------------------------------------------------------------------
-   Éléments communs à toutes les pages
-   ------------------------------------------------------------------------- */
 
 function initialiserMenu() {
     const bouton = qs('.nav-principale__bascule');
@@ -643,7 +563,6 @@ function initialiserMenu() {
             basculer(false);
         }
     });
-    // Un lien d'ancre (« Commencer la visite » → #personnaliser) referme le menu.
     liste.addEventListener('click', (evenement) => {
         if (evenement.target.closest('a')) {
             basculer(false);
@@ -669,7 +588,6 @@ function initialiserAlertes() {
 
 let initialise = false;
 
-/** Initialisation commune, appelée une seule fois quel que soit le nombre de modules importés. */
 export function initialiserPage() {
     if (initialise) {
         return;

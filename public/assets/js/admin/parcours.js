@@ -1,14 +1,3 @@
-/**
- * A03 — Éditeur de parcours d'une formation (RG02, RG03, scénario de Marc).
- *
- * Sans JavaScript, la page est un formulaire unique : position saisie à la main, case « Retirer »,
- * bouton « Enregistrer le brouillon ». Avec JavaScript :
- * - réordonnancement par glisser-déposer (poignée), boutons Monter / Descendre ou Alt + flèches ;
- * - ajout d'un lieu et retrait d'une étape sans rechargement (retrait annulable quelques secondes) ;
- * - brouillon enregistré automatiquement (PUT admin/etape.php) : vérifications et durées recalculées ;
- * - publication refusée tant qu'un point bloquant subsiste (lieu sans photo 360°, texte guide vide…) ;
- * - abandon du brouillon : retour à la version en ligne.
- */
 import { qs, qsa, toast, annoncer, cloner, remplir, icone, pluriel, formatDuree, effacerErreurs, afficherErreurs, pendantEnvoi, defilement, mouvementReduit } from '../ui.js';
 import { modifier, envoyer, supprimer, ErreurApi } from '../api.js';
 import { donneesPage } from './admin.js';
@@ -29,11 +18,7 @@ const champ = (element, nom) => qs(`[data-nom="${nom}"]`, element);
 const etapes = () => (liste ? qsa(':scope > li[data-etape]', liste) : []);
 const nomEtape = (element) => (lieux.get(Number(element.dataset.etape)) || {}).nom || 'Lieu supprimé';
 
-/* -------------------------------------------------------------------------
-   Rendu des étapes
-   ------------------------------------------------------------------------- */
 
-/** Prépare une étape pour l'édition enrichie : outils visibles, champs de repli masqués. */
 function enrichir(element) {
     const outils = qs('[data-outils]', element);
     if (outils) {
@@ -44,7 +29,6 @@ function enrichir(element) {
     });
 }
 
-/** Crée une étape à partir du gabarit <template id="tpl-etape">. */
 function creerEtape(etape) {
     const idSalle = Number(etape.id_salle);
     const element = cloner('tpl-etape');
@@ -84,7 +68,6 @@ function creerEtape(etape) {
     return element;
 }
 
-/** Numéros affichés, noms des champs (etapes[i][…]) et champ « Position » suivent l'ordre de la liste. */
 function renumeroter() {
     const elements = etapes();
     elements.forEach((element, index) => {
@@ -107,7 +90,6 @@ function renumeroter() {
     }
 }
 
-/** Liste « Ajouter un lieu » : tous les lieux absents du parcours, groupés par niveau. */
 function majAjout() {
     const choix = qs('[data-ajout]');
     if (!choix) {
@@ -150,14 +132,9 @@ function rendreListe(liste_) {
     majAjout();
 }
 
-/* -------------------------------------------------------------------------
-   État renvoyé par le serveur : statut, vérifications, durées, version en ligne
-   ------------------------------------------------------------------------- */
 
 const statut = qs('[data-statut-brouillon]');
 if (statut) {
-    // Le statut change à chaque enregistrement automatique : il n'est pas lu à chaque fois (bruit),
-    // les étapes importantes sont annoncées explicitement.
     statut.removeAttribute('role');
 }
 
@@ -187,7 +164,6 @@ function elementProbleme(probleme, nomIcone) {
         const lien = document.createElement('a');
         const id = Number(probleme.id_salle);
         if (probleme.cible === 'etape') {
-            // Le texte guide se corrige ici même : le lien mène au champ de l’étape.
             lien.href = `#etape-${id}-texte`;
             lien.textContent = 'Compléter le texte guide';
         } else {
@@ -232,7 +208,6 @@ function afficherVerification(verification) {
     if (titre) {
         titre.hidden = avertissements.length === 0;
     }
-    // Les étapes concernées par un point bloquant sont encadrées en rouge.
     const enErreur = new Set(bloquants.map((p) => Number(p.id_salle)).filter(Boolean));
     etapes().forEach((element) => {
         element.classList.toggle('est-en-erreur', enErreur.has(Number(element.dataset.etape)) || !lieux.has(Number(element.dataset.etape)));
@@ -291,16 +266,11 @@ function appliquerEtat(etat, { liste: rendre = false } = {}) {
     }
 }
 
-/* -------------------------------------------------------------------------
-   Enregistrement automatique du brouillon
-   ------------------------------------------------------------------------- */
-
 let version = 0;
 let versionEnregistree = 0;
 let minuterie = 0;
 let enCours = null;
 
-/** Étapes telles qu'elles apparaissent à l'écran (ordre et champs). */
 function lireEtapes() {
     return etapes().map((element) => ({
         id_salle: Number(element.dataset.etape),
@@ -319,7 +289,6 @@ function planifierSauvegarde(delai = DELAI_SAISIE) {
     }, delai);
 }
 
-/** Envoie le brouillon ; un seul envoi à la fois, un nouvel envoi suit si la page a changé entre-temps. */
 async function sauvegarder() {
     window.clearTimeout(minuterie);
     if (enCours) {
@@ -361,19 +330,14 @@ async function sauvegarder() {
 
 const modificationsEnAttente = () => version !== versionEnregistree;
 
-/* -------------------------------------------------------------------------
-   Réordonnancement : boutons, clavier, glisser-déposer
-   ------------------------------------------------------------------------- */
-
 function signalerDeplacement(element) {
     element.classList.remove('est-deplacee');
     if (!mouvementReduit()) {
-        void element.offsetWidth; // relance l'animation de mise en évidence
+        void element.offsetWidth;
         element.classList.add('est-deplacee');
     }
 }
 
-/** Déplace une étape d'un rang ; le focus reste sur l'élément actif (bouton ou champ). */
 function deplacer(element, sens) {
     const elements = etapes();
     const index = elements.indexOf(element);
@@ -402,7 +366,6 @@ function deplacer(element, sens) {
     planifierSauvegarde(300);
 }
 
-/** Glisser-déposer à la souris, au stylet ou au doigt, par la poignée de l'étape. */
 function initialiserGlisser() {
     liste.addEventListener('pointerdown', (evenement) => {
         const poignee = evenement.target.closest('[data-poignee]');
@@ -437,10 +400,8 @@ function initialiserGlisser() {
                     liste.insertBefore(element, precedent);
                 }
             }
-            // L'étape a changé de place dans la liste : la translation est recalculée depuis sa nouvelle position.
             origine += element.offsetTop - avantDeplacement;
             element.style.transform = `translateY(${e.pageY - origine}px)`;
-            // Défilement automatique près des bords de la fenêtre.
             if (e.clientY < 60) {
                 window.scrollBy(0, -12);
             } else if (e.clientY > window.innerHeight - 60) {
@@ -467,10 +428,6 @@ function initialiserGlisser() {
         poignee.addEventListener('pointercancel', finir);
     });
 }
-
-/* -------------------------------------------------------------------------
-   Ajout et retrait d'étapes
-   ------------------------------------------------------------------------- */
 
 function ajouter() {
     const choix = qs('[data-ajout]');
@@ -528,10 +485,6 @@ function retirer(element) {
         },
     });
 }
-
-/* -------------------------------------------------------------------------
-   Actions du formulaire : enregistrer, ajouter, publier, abandonner
-   ------------------------------------------------------------------------- */
 
 async function publier() {
     if (modificationsEnAttente() && !(await sauvegarder())) {
@@ -612,7 +565,6 @@ function initialiserActions() {
         }
     });
 
-    // Alt + flèche haut / bas depuis n'importe quel élément d'une étape.
     liste.addEventListener('keydown', (evenement) => {
         if (!evenement.altKey || (evenement.key !== 'ArrowUp' && evenement.key !== 'ArrowDown')) {
             return;
@@ -644,7 +596,6 @@ function initialiserActions() {
         }
     });
 
-    // Avant de quitter la page avec des modifications non enregistrées : envoi immédiat et avertissement.
     window.addEventListener('beforeunload', (evenement) => {
         if (modificationsEnAttente()) {
             sauvegarder();
@@ -653,10 +604,6 @@ function initialiserActions() {
         }
     });
 }
-
-/* -------------------------------------------------------------------------
-   Initialisation
-   ------------------------------------------------------------------------- */
 
 if (formulaire && liste && idFormation > 0) {
     etapes().forEach(enrichir);

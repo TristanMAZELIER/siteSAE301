@@ -1,12 +1,3 @@
-/**
- * Accueil (D01 à D03, M03) : personnalisation de la visite.
- *
- * - les questions sans objet sont désactivées (durée en navigation libre, départ en visite guidée) ;
- * - en mode fauteuil roulant, les lieux de départ non accessibles sont désactivés ;
- * - aperçu du parcours généré, sans rechargement (GET /api/parcours.php) ;
- * - sur petit écran : assistant pas à pas (une question par écran, M03).
- * Le formulaire est ensuite envoyé normalement : la page fonctionne aussi sans JavaScript.
- */
 import { qs, qsa, cloner, remplir, formatDuree, pluriel } from './ui.js';
 import { lire } from './api.js';
 
@@ -52,7 +43,6 @@ function initialiserPersonnalisation(form) {
     };
     const etapesActives = () => etapes.filter((etape) => (etape !== etapeDuree || estGuidee()) && (etape !== etapeDepart || !estGuidee()));
 
-    /* ---------- Cohérence des champs ---------- */
     const mettreAJourChamps = () => {
         if (etapeDuree) {
             etapeDuree.disabled = !estGuidee();
@@ -74,7 +64,6 @@ function initialiserPersonnalisation(form) {
         }
     };
 
-    /* ---------- Aperçu du parcours ---------- */
     const afficherApercu = (parcours) => {
         liste.replaceChildren(...parcours.etapes.map((etape, index) => {
             const element = cloner('tpl-apercu-etape');
@@ -129,7 +118,7 @@ function initialiserPersonnalisation(form) {
             afficherApercu(reponse.parcours);
         } catch (erreur) {
             if (erreur.name !== 'AbortError') {
-                apercu.hidden = true; // l'aperçu est un plus : le formulaire reste utilisable
+                apercu.hidden = true;
             }
         } finally {
             if (requeteApercu === controleur) {
@@ -138,8 +127,6 @@ function initialiserPersonnalisation(form) {
         }
     };
 
-    /* ---------- Assistant pas à pas (petits écrans) ---------- */
-    /** Numéros des pastilles : suivent l'assistant (1 sur 3…) ou reprennent l'ordre complet (1 à 4). */
     const numeroter = (actives) => {
         etapes.forEach((etape, position) => {
             const pastille = qs('.numero-etape', etape);
@@ -193,7 +180,6 @@ function initialiserPersonnalisation(form) {
     boutonSuivant.addEventListener('click', () => afficherEtape(indexCourant + 1));
     boutonPrecedent.addEventListener('click', () => afficherEtape(indexCourant - 1));
 
-    // En mode assistant, Entrée dans une étape intermédiaire passe à la suivante au lieu d'envoyer.
     form.addEventListener('keydown', (evenement) => {
         if (evenement.key === 'Enter' && form.classList.contains('est-assistant') && !boutonSuivant.hidden
             && evenement.target instanceof HTMLInputElement) {
@@ -206,7 +192,6 @@ function initialiserPersonnalisation(form) {
         const nom = evenement.target.name;
         mettreAJourChamps();
         if (nom === 'formation' && form.classList.contains('est-assistant')) {
-            // Le nombre d'étapes de l'assistant dépend du mode : on garde la question en cours.
             afficherEtape(indexCourant, false);
         }
         if (nom === 'formation' || nom === 'duree' || nom === 'pmr') {

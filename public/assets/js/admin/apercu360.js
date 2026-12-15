@@ -1,15 +1,3 @@
-/**
- * Aperçu à 360° « en contexte » dans le dialogue #dialogue-apercu (modération des contributions et
- * des demandes de modification) : le modérateur vérifie le lieu concerné sans quitter la file.
- *
- * - la visionneuse WebGL n'est créée qu'à la première ouverture (aucun coût si l'aperçu n'est pas utilisé) ;
- * - les flèches de la vue mènent aux lieux voisins, les points d'information affichent leur texte ;
- * - un point d'information proposé est montré à sa position (marqueur provisoire) ;
- * - en mode placement, un clic sur la photo (ou la visée au clavier puis Entrée) renvoie la position choisie.
- *
- * Les données viennent de l'API d'administration (admin/salle.php), sans effet sur les statistiques de visite.
- * Fournit aussi les conversions communes (lieu → options de la visionneuse, liens et points → marqueurs).
- */
 import { qs, urlSite, annoncer, toast, ouvrirDialogue } from '../ui.js';
 import { lire } from '../api.js';
 import { Viewer360 } from '../viewer360.js';
@@ -17,7 +5,6 @@ import { versDegres } from './admin.js';
 
 const NIVEAUX = { 0: 'Rez-de-chaussée', 1: '1er étage', 2: '2e étage', 3: '3e étage' };
 
-/** Nom d'un niveau, identique à la configuration du serveur pour les niveaux 0 à 3. */
 export function nomNiveau(etage) {
     const n = Number(etage);
     if (Object.prototype.hasOwnProperty.call(NIVEAUX, n)) {
@@ -27,7 +14,6 @@ export function nomNiveau(etage) {
     return n < 0 ? `Sous-sol ${-n}` : `${n}e étage`;
 }
 
-/** Options de Viewer360.charger() pour le détail d'un lieu renvoyé par admin/salle.php. */
 export function optionsPanorama(detail, vue = null) {
     const panorama = detail.panorama || {};
 
@@ -41,7 +27,6 @@ export function optionsPanorama(detail, vue = null) {
     };
 }
 
-/** Marqueurs de la visionneuse pour les flèches et les points d'information d'un lieu. */
 export function marqueursLieu(detail) {
     const etage = Number(detail.salle.etage);
     const liens = (detail.liens || []).map((lien) => {
@@ -79,7 +64,6 @@ export function marqueursLieu(detail) {
 
 let webgl = null;
 
-/** Le navigateur sait-il afficher la vue à 360° (WebGL) ? Résultat mémorisé. */
 export function webglDisponible() {
     if (webgl === null) {
         try {
@@ -94,10 +78,6 @@ export function webglDisponible() {
 
     return webgl;
 }
-
-/* -------------------------------------------------------------------------
-   Dialogue d'aperçu
-   ------------------------------------------------------------------------- */
 
 const CONSIGNE = 'Cliquez sur la photo à l’endroit voulu, ou visez avec les flèches du clavier puis appuyez sur Entrée.';
 
@@ -120,7 +100,6 @@ function elements() {
     };
 }
 
-/** L'aperçu est présent sur la page (dialogue rendu par le serveur). */
 export const apercuDisponible = () => elements() !== null;
 
 function afficherNote(el, texte) {
@@ -175,7 +154,6 @@ function preparer(el) {
     return visionneuse;
 }
 
-/** Charge un lieu dans l'aperçu ; null si le chargement a échoué ou a été remplacé par un autre. */
 async function afficherLieu(el, idSalle, { vue = null } = {}) {
     const numero = ++numeroChargement;
     let detail;
@@ -216,7 +194,6 @@ function activerPlacement(el, consigne = CONSIGNE) {
         surChoix: (position) => {
             visionneuse.definirBrouillon(position, libelle);
             surPlacement(position);
-            // Le mode reste actif pour ajuster la position jusqu'à la fermeture de l'aperçu.
             window.setTimeout(() => {
                 if (el.boite.open && session) {
                     activerPlacement(el, `Position retenue : ${versDegres(position.yaw)}° horizontalement, ${versDegres(position.pitch)}° verticalement. Cliquez ailleurs pour l’ajuster, ou fermez l’aperçu.`);
@@ -236,15 +213,13 @@ function activerPlacement(el, consigne = CONSIGNE) {
 }
 
 /**
- * Ouvre l'aperçu d'un lieu.
- *
  * @param {object} options
  * @param {number} options.idSalle
- * @param {string} [options.nom] nom affiché pendant le chargement
- * @param {{titre?: string, contenu?: string, yaw: number, pitch: number}|null} [options.point] point à montrer (radians)
- * @param {((position: {yaw: number, pitch: number}) => void)|null} [options.surPlacement] active le mode placement
- * @param {HTMLElement|null} [options.declencheur] élément qui reprend le focus à la fermeture
- * @returns {Promise<boolean>} false si l'aperçu n'a pas pu être affiché
+ * @param {string} [options.nom]
+ * @param {{titre?: string, contenu?: string, yaw: number, pitch: number}|null} [options.point]
+ * @param {((position: {yaw: number, pitch: number}) => void)|null} [options.surPlacement]
+ * @param {HTMLElement|null} [options.declencheur]
+ * @returns {Promise<boolean>}
  */
 export async function ouvrirApercu({ idSalle, nom = '', point = null, surPlacement = null, declencheur = document.activeElement } = {}) {
     const el = elements();

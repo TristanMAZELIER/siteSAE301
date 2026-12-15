@@ -1,23 +1,12 @@
-/**
- * Outils communs aux files de modération (contributions des visiteurs et demandes de modification).
- *
- * - retrait d'un élément traité sans rechargement, focus déplacé sur l'élément suivant (RGAA 12.8 / 7.1) ;
- * - rangs « n° 2 sur 5 », résumé de la file, message « file vide », compteurs des onglets ;
- * - dialogue de refus (motif obligatoire) ouvert à la place du formulaire dépliable ;
- * - liens « Voir le lieu à 360° » ouverts dans l'aperçu intégré ;
- * - affichage des erreurs renvoyées par l'API sous les champs concernés.
- */
 import { qs, qsa, ouvrirDialogue, fermerDialogue, afficherErreurs, effacerErreurs, pendantEnvoi, pluriel } from '../ui.js';
 import { nombre, signalerErreur } from './admin.js';
 import { ouvrirApercu, apercuDisponible } from './apercu360.js';
 
-/** Lit un nombre affiché (« 1 234 ») en ignorant les séparateurs. */
 const lireNombre = (texte) => Number(String(texte || '').replace(/\D+/g, '')) || 0;
 
 export class FileModeration {
     /**
      * @param {{nom: string, nomPluriel?: string, etat: string, titre?: string}} options
-     *        nom : « contribution » ou « demande » ; etat : onglet affiché (« en_attente »…)
      */
     constructor({ nom, nomPluriel = `${nom}s`, etat }) {
         this.nom = nom;
@@ -28,12 +17,10 @@ export class FileModeration {
         this.resume = qs('[data-resume]');
     }
 
-    /** Éléments encore visibles dans la file. */
     get elements() {
         return this.liste ? qsa(':scope > li:not([hidden])', this.liste) : [];
     }
 
-    /** Ajoute delta au compteur d'un onglet ; renvoie la nouvelle valeur. */
     ajusterOnglet(etat, delta) {
         const compteur = qs(`[data-compteur-etat="${etat}"]`);
         if (!compteur) {
@@ -45,14 +32,12 @@ export class FileModeration {
         return valeur;
     }
 
-    /** Valeur actuelle du compteur d'un onglet. */
     valeurOnglet(etat) {
         const compteur = qs(`[data-compteur-etat="${etat}"]`);
 
         return compteur ? lireNombre(compteur.textContent) : 0;
     }
 
-    /** Rangs, résumé et message « file vide » recalculés après un retrait ou un rétablissement. */
     actualiser() {
         const elements = this.elements;
         const total = elements.length;
@@ -72,10 +57,7 @@ export class FileModeration {
     }
 
     /**
-     * Retire un élément traité de la file et place le focus sur le suivant (ou le précédent,
-     * ou le message « file vide »). L'élément reste dans la page, masqué, tant qu'il peut être rétabli.
-     *
-     * @returns {() => void} fonction qui rétablit l'élément à sa place
+     * @returns {() => void}
      */
     retirer(element) {
         const elements = this.elements;
@@ -101,14 +83,12 @@ export class FileModeration {
         };
     }
 
-    /** Supprime définitivement un élément retiré (délai d'annulation écoulé ou suppression). */
     oublier(element) {
         if (element.hidden) {
             element.remove();
         }
     }
 
-    /** Signale visuellement (et aux technologies d'assistance) qu'une décision est en cours d'envoi. */
     marquerEnvoi(element, actif) {
         element.classList.toggle('est-sortante', actif);
         if (actif) {
@@ -119,10 +99,7 @@ export class FileModeration {
     }
 
     /**
-     * Les liens « Voir le lieu à 360° » ouvrent l'aperçu intégré (le lien reste utilisable
-     * normalement avec Ctrl, Maj ou le clic du milieu : nouvel onglet).
-     *
-     * @param {(lien: HTMLAnchorElement) => object} [options] options supplémentaires d'ouvrirApercu
+     * @param {(lien: HTMLAnchorElement) => object} [options] 
      */
     activerApercus(options = () => ({})) {
         if (!this.liste || !apercuDisponible()) {
@@ -144,12 +121,9 @@ export class FileModeration {
     }
 
     /**
-     * Remplace les formulaires de refus dépliables par le dialogue #dialogue-refus.
-     *
      * @param {object} options
      * @param {(element: HTMLElement) => string} options.extrait texte rappelé en tête du dialogue
      * @param {(element: HTMLElement, valeurs: {motif: string, message: string}) => Promise<() => void>} options.refuser
-     *        envoie le refus ; renvoie la suite à exécuter une fois le dialogue fermé
      */
     activerDialogueRefus({ extrait, refuser }) {
         const dialogue = document.getElementById('dialogue-refus');
@@ -196,8 +170,6 @@ export class FileModeration {
                 this.marquerEnvoi(element, true);
                 try {
                     const suite = await refuser(element, { motif, message });
-                    // La suite (retrait, focus sur l'élément suivant) attend la fermeture effective du
-                    // dialogue : le navigateur rend d'abord le focus au bouton « Refuser… ».
                     dialogue.addEventListener('close', () => {
                         cible = null;
                         suite();
@@ -220,7 +192,6 @@ export class FileModeration {
     }
 }
 
-/** Texte court rappelé dans le dialogue de refus (premiers mots du message). */
 export function extraitTexte(texte, longueur = 180) {
     const propre = String(texte || '').replace(/\s+/g, ' ').trim();
 
