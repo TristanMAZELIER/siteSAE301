@@ -1,7 +1,7 @@
 <?php
 /**
  * Formations proposées au visiteur (écran de personnalisation) : création, renommage, suppression,
- * accès à l'éditeur de parcours (A03).
+ * accès à l'éditeur de parcours.
  *
  * @var list<\App\Model\Formation> $formations
  * @var array<string, mixed>       $valeurs

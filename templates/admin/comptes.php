@@ -1,7 +1,7 @@
 <?php
 /**
- * Comptes du back-office (Admin) : deux rôles (RG16), mots de passe de 12 caractères au moins,
- * blocage de 15 minutes après 5 échecs (RG17) et déblocage manuel.
+ * Comptes du back-office (Admin) : deux rôles, mots de passe de 12 caractères au moins,
+ * blocage de 15 minutes après 5 échecs et déblocage manuel.
  *
  * @var \App\Model\Administrateur        $admin
  * @var list<\App\Model\Administrateur>  $comptes

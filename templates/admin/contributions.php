@@ -1,6 +1,6 @@
 <?php
 /**
- * A04 — Modération des contributions : onglets par état, file de la plus ancienne à la plus récente,
+ * Modération des contributions : onglets par état, file de la plus ancienne à la plus récente,
  * signalements mis en évidence, contrôles automatiques, décisions (valider, corriger puis valider,
  * refuser avec motif, traiter un signalement, répondre à une question), annulation.
  *

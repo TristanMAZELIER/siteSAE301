@@ -1,6 +1,6 @@
 <?php
 /**
- * Page d'erreur dans le back-office (accès refusé, élément introuvable, action impossible…).
+ * Page d'erreur dans le back-office (accès refusé, élément introuvable, action impossible.).
  *
  * @var string $titre_page
  * @var int    $statut

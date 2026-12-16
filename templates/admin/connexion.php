@@ -1,6 +1,6 @@
 <?php
 /**
- * Connexion au back-office (RG17 : 12 caractères minimum, 5 échecs → blocage de 15 minutes).
+ * Connexion au back-office (12 caractères minimum, 5 échecs → blocage de 15 minutes).
  *
  * @var array<string, mixed> $valeurs
  * @var string|null          $erreur

@@ -1,6 +1,6 @@
 <?php
 /**
- * Demandes de modification : valeur actuelle / proposition, contrôles, valeur retenue modifiable
+ * Demandes de modification : valeur actuelle /proposition, contrôles, valeur retenue modifiable
  * (champ « valeur_retenue » du MLD), position d'un point d'information ajustable sur la vue 360°.
  *
  * @var string                $etat
