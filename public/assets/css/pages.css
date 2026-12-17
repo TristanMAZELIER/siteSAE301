@@ -733,3 +733,17 @@
     font-weight: 700;
     font-size: var(--taille-s);
 }
+
+/* ---------- Pages de texte (légal) ---------- */
+.texte-long h2 {
+    margin-top: var(--espace-6);
+    font-size: var(--taille-l);
+}
+
+.texte-long li {
+    max-width: 46rem;
+}
+
+.texte-long p {
+    max-width: 46rem;
+}
