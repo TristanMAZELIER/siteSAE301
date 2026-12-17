@@ -506,3 +506,153 @@
 .jpo p {
     margin: 0;
 }
+
+/* ---------- Fin de visite (D08) ---------- */
+.fin .surtitre .icone {
+    color: var(--couleur-primaire);
+}
+
+.chiffres-cles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--espace-3);
+    margin: var(--espace-5) 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chiffres-cles__item {
+    margin: 0;
+    padding: var(--espace-4);
+    border-radius: var(--rayon);
+    background: var(--couleur-primaire-pale);
+    text-align: center;
+}
+
+.chiffres-cles__valeur {
+    display: block;
+    font-family: var(--police-titre);
+    font-size: var(--taille-xxl);
+    line-height: 1.1;
+    color: var(--couleur-primaire);
+}
+
+.bloc {
+    margin-top: var(--espace-6);
+}
+
+.recap-lieux {
+    display: grid;
+    gap: var(--espace-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: lieu;
+}
+
+.recap-lieux__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-1) var(--espace-3);
+    margin: 0 !important;
+    padding: var(--espace-2) var(--espace-3);
+    border-left: 4px solid var(--dep);
+    background: var(--couleur-fond-doux);
+    border-radius: 0 var(--rayon-petit) var(--rayon-petit) 0;
+}
+
+.recap-lieux__meta {
+    margin-left: auto;
+    font-size: var(--taille-s);
+    color: var(--couleur-texte-doux);
+}
+
+.avis__formulaire {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-3);
+    margin-bottom: var(--espace-2);
+}
+
+.cartes-cta {
+    display: grid;
+    gap: var(--espace-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 40em) {
+    .cartes-cta {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.cartes-cta li {
+    margin: 0;
+}
+
+.carte-cta {
+    display: grid;
+    gap: var(--espace-1);
+    height: 100%;
+    padding: var(--espace-4) var(--espace-5);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-grand);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color var(--duree-transition), box-shadow var(--duree-transition);
+}
+
+.carte-cta:hover {
+    border-color: var(--couleur-primaire);
+    box-shadow: var(--ombre);
+    color: inherit;
+}
+
+.carte-cta .icone {
+    color: var(--couleur-primaire);
+}
+
+.carte-cta__titre {
+    font-weight: 700;
+    color: var(--couleur-primaire-fonce);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+}
+
+.carte-cta__texte {
+    font-size: var(--taille-s);
+    color: var(--couleur-texte-doux);
+}
+
+.carte-cta--principale {
+    border-color: var(--couleur-primaire);
+    background: var(--couleur-primaire);
+    color: #ffffff;
+}
+
+.carte-cta--principale .icone,
+.carte-cta--principale .carte-cta__titre,
+.carte-cta--principale .carte-cta__texte {
+    color: #ffffff;
+}
+
+.carte-cta--principale:hover {
+    background: var(--couleur-primaire-fonce);
+    color: #ffffff;
+}
+
+/* Partage du lien de la visite (écran de fin) */
+.partage__ligne {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-2) var(--espace-3);
+    align-items: center;
+}
+
+.partage__lien {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
