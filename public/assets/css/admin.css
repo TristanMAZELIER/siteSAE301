@@ -716,3 +716,38 @@
 
 
 
+/*4. Connexion*/
+.connexion {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    padding: var(--espace-6) var(--espace-4) var(--espace-7);
+}
+
+.connexion__carte {
+    width: 100%;
+    max-width: 30rem;
+}
+
+.connexion__titre {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-3);
+    margin: 0 0 var(--espace-3);
+    font-size: var(--taille-xl);
+}
+
+.connexion__titre > .icone {
+    color: var(--couleur-primaire);
+}
+
+.connexion__intro {
+    margin: 0 0 var(--espace-4);
+    color: var(--couleur-texte-doux);
+}
+
+.connexion__pied {
+    margin: var(--espace-5) 0 0;
+    padding-top: var(--espace-4);
+    border-top: 1px solid var(--couleur-bordure);
+}
