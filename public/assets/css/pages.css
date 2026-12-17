@@ -786,3 +786,8 @@
     font-size: var(--taille-xs);
     color: var(--couleur-texte-doux);
 }
+
+/* ---------- Erreurs ---------- */
+.erreur .surtitre {
+    color: var(--couleur-erreur);
+}
