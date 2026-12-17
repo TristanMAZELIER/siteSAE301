@@ -50,19 +50,8 @@ $libellesDuree = [
             </p>
 <?php endif; ?>
         </div>
-        <div class="hero__visuel" aria-hidden="true">
-            <svg class="hero__sphere" viewBox="0 0 320 320" focusable="false">
-                <circle cx="160" cy="160" r="150" class="hero__sphere-fond"/>
-                <ellipse cx="160" cy="160" rx="150" ry="52" class="hero__sphere-ligne"/>
-                <ellipse cx="160" cy="160" rx="52" ry="150" class="hero__sphere-ligne"/>
-                <ellipse cx="160" cy="160" rx="110" ry="150" class="hero__sphere-ligne hero__sphere-ligne--fine"/>
-                <path d="M10 160h300" class="hero__sphere-ligne hero__sphere-ligne--fine"/>
-                <circle cx="96" cy="118" r="13" class="pastille-svg dep-chimie"/>
-                <circle cx="214" cy="104" r="13" class="pastille-svg dep-mmi"/>
-                <circle cx="230" cy="206" r="13" class="pastille-svg dep-info"/>
-                <circle cx="118" cy="222" r="13" class="pastille-svg dep-inspe"/>
-                <text x="160" y="172" text-anchor="middle" class="hero__sphere-texte">360°</text>
-            </svg>
+        <div class="hero__visuel">
+            <img class="hero__logo" src="<?= e(asset('assets/img/logo-mmi-le-puy.webp')) ?>" width="332" height="195" alt="BUT MMI, Métiers du multimédia et de l’internet, Le Puy-en-Velay">
         </div>
     </div>
 </section>
@@ -91,7 +80,7 @@ $libellesDuree = [
 </section>
 
 <section class="section personnaliser" id="personnaliser" aria-labelledby="titre-personnaliser">
-    <div class="conteneur conteneur--etroit">
+    <div class="conteneur">
         <h2 id="titre-personnaliser" class="titre-section">Personnalise ta visite</h2>
         <p class="chapo">Trois questions et c’est parti. Aucune donnée personnelle n’est demandée : ta visite reste anonyme.</p>
 
@@ -150,16 +139,16 @@ $libellesDuree = [
                 </div>
             </fieldset>
 
-            <fieldset class="assistant__etape groupe-choix" data-etape>
+            <fieldset class="assistant__etape groupe-choix groupe-choix--demi" data-etape>
                 <legend class="groupe-choix__titre"><span class="numero-etape" aria-hidden="true">3</span> Accessibilité</legend>
                 <div class="case-a-cocher case-a-cocher--carte">
                     <input type="checkbox" id="pmr" name="pmr" value="1"<?= checked((bool) $selection['pmr']) ?> aria-describedby="aide-pmr">
                     <label for="pmr"><?= icone('fauteuil') ?> Je me déplace en fauteuil roulant</label>
-                    <p class="aide" id="aide-pmr">Le parcours évite les lieux non accessibles et les escaliers. Pour changer d’étage, utilise le bouton « Étape suivante » ou le plan interactif.</p>
+                    <p class="aide" id="aide-pmr">Le parcours évite les lieux non accessibles et les escaliers. Pour changer d’étage, utilise le bouton «&nbsp;Étape suivante&nbsp;» ou le plan interactif.</p>
                 </div>
             </fieldset>
 
-            <fieldset class="assistant__etape groupe-choix" data-etape data-etape-depart>
+            <fieldset class="assistant__etape groupe-choix groupe-choix--demi" data-etape data-etape-depart>
                 <legend class="groupe-choix__titre"><span class="numero-etape" aria-hidden="true">4</span> Point de départ</legend>
                 <p class="aide" id="aide-depart">Une visite guidée commence toujours à la première étape de son parcours. En navigation libre, choisis où commencer.</p>
                 <div class="champ">
