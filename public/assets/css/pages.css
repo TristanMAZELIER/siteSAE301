@@ -1,0 +1,449 @@
+/* ==========================================================================
+   Pages : accueil (D01–D03), fin de visite (D08), contributions,
+   pages légales, plan du site, erreurs
+   ========================================================================== */
+
+/* ---------- Accueil : héros ---------- */
+.hero {
+    padding-block: var(--espace-7);
+    background:
+        radial-gradient(60rem 30rem at 100% 0%, var(--couleur-primaire-clair) 0%, transparent 70%),
+        var(--couleur-fond);
+}
+
+.hero__interieur {
+    display: grid;
+    gap: var(--espace-6);
+    align-items: center;
+}
+
+@media (min-width: 56em) {
+    .hero__interieur {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
+}
+
+.hero h1 {
+    font-size: var(--taille-xxxl);
+}
+
+.hero__accent {
+    display: block;
+    color: var(--couleur-primaire);
+}
+
+.hero__chapo {
+    max-width: 38rem;
+    font-size: var(--taille-l);
+    color: var(--couleur-texte-doux);
+}
+
+.hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-3);
+    margin-bottom: var(--espace-4);
+}
+
+.hero__reprendre {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--espace-2);
+    max-width: 38rem;
+    padding: var(--espace-3) var(--espace-4);
+    border-radius: var(--rayon);
+    background: var(--couleur-primaire-pale);
+}
+
+.hero__visuel {
+    justify-self: center;
+    width: min(20.75rem, 62vw);
+}
+
+/* Logo BUT MMI Le Puy (fond transparent), affiché à sa taille d'origine au plus */
+.hero__logo {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* ---------- Accueil : comment ça marche ---------- */
+.etapes-accueil__liste {
+    display: grid;
+    gap: var(--espace-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: etape;
+}
+
+@media (min-width: 48em) {
+    .etapes-accueil__liste {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.etapes-accueil__item {
+    position: relative;
+    margin: 0;
+    padding: var(--espace-5);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-grand);
+    counter-increment: etape;
+}
+
+.etapes-accueil__item::before {
+    content: counter(etape);
+    position: absolute;
+    top: var(--espace-4);
+    right: var(--espace-4);
+    font-family: var(--police-titre);
+    font-size: var(--taille-xl);
+    font-weight: 700;
+    color: var(--uca-turquoise);
+}
+
+.etapes-accueil__item .icone {
+    margin-bottom: var(--espace-3);
+    color: var(--couleur-primaire);
+}
+
+.etapes-accueil__item p {
+    margin: 0;
+}
+
+/* ---------- Accueil : personnalisation (assistant sur mobile) ---------- */
+.personnaliser {
+    background: var(--couleur-fond-doux);
+    padding-block: var(--espace-7) !important;
+}
+
+.formulaire-visite {
+    display: grid;
+    gap: var(--espace-6);
+    padding: var(--espace-5);
+    border-radius: var(--rayon-grand);
+    background: var(--couleur-fond);
+    box-shadow: var(--ombre);
+}
+
+@media (min-width: 48em) {
+    .formulaire-visite {
+        padding: var(--espace-6);
+    }
+}
+
+/* Grand écran : le formulaire occupe toute la largeur du contenu.
+   Formations sur 3 colonnes, accessibilité et point de départ côte à côte. */
+@media (min-width: 64em) {
+    .formulaire-visite {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--espace-6) var(--espace-7);
+        padding: var(--espace-6) var(--espace-7);
+    }
+
+    .formulaire-visite > * {
+        grid-column: 1 / -1;
+    }
+
+    .formulaire-visite > .groupe-choix--demi {
+        grid-column: auto;
+    }
+
+    .formulaire-visite .choix-cartes {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    /* Aperçu du parcours sur deux colonnes, lues de haut en bas */
+    .formulaire-visite .apercu-parcours__liste {
+        display: block;
+        columns: 2;
+        column-gap: var(--espace-7);
+    }
+
+    .formulaire-visite .apercu-etape {
+        break-inside: avoid;
+    }
+}
+
+.numero-etape {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--couleur-primaire);
+    color: #ffffff;
+    font-size: var(--taille-m);
+}
+
+.assistant__progression {
+    display: grid;
+    gap: var(--espace-2);
+}
+
+.assistant__compteur {
+    margin: 0;
+    font-weight: 700;
+    color: var(--couleur-primaire-tres-fonce);
+}
+
+.assistant__barre {
+    height: 0.5rem;
+    border-radius: var(--rayon-pilule);
+    background: var(--couleur-primaire-clair);
+    overflow: hidden;
+}
+
+.assistant__barre span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--couleur-primaire);
+    transform-origin: left;
+    transition: transform var(--duree-transition);
+}
+
+.choix-cartes {
+    display: grid;
+    gap: var(--espace-3);
+}
+
+@media (min-width: 40em) {
+    .choix-cartes {
+        grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    }
+}
+
+.carte-choix {
+    position: relative;
+    display: flex;
+    gap: var(--espace-3);
+    align-items: flex-start;
+    padding: var(--espace-4);
+    border: 2px solid var(--couleur-bordure);
+    border-left: 6px solid var(--dep, var(--dep-commun));
+    border-radius: var(--rayon);
+    background: var(--couleur-fond);
+    cursor: pointer;
+    transition: border-color var(--duree-transition), background-color var(--duree-transition);
+}
+
+.carte-choix:hover {
+    background: var(--dep-fond, var(--couleur-fond-doux));
+}
+
+.carte-choix__entree {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0.1rem 0 0;
+    accent-color: var(--dep, var(--couleur-primaire));
+    cursor: pointer;
+}
+
+.carte-choix__corps {
+    display: grid;
+    gap: var(--espace-1);
+}
+
+.carte-choix__titre {
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.carte-choix__meta {
+    font-size: var(--taille-s);
+    color: var(--couleur-texte-doux);
+}
+
+.carte-choix:has(:checked) {
+    border-color: var(--dep, var(--couleur-primaire));
+    background: var(--dep-fond, var(--couleur-primaire-pale));
+    box-shadow: inset 0 0 0 1px var(--dep, var(--couleur-primaire));
+}
+
+.carte-choix:has(:focus-visible) {
+    outline: 3px solid var(--focus-couleur);
+    outline-offset: 2px;
+}
+
+.carte-choix__entree:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+.choix-pilules {
+    display: grid;
+    gap: var(--espace-3);
+}
+
+@media (min-width: 40em) {
+    .choix-pilules {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.pilule {
+    position: relative;
+    display: block;
+    cursor: pointer;
+}
+
+.pilule input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.pilule__corps {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 var(--espace-2);
+    height: 100%;
+    padding: var(--espace-3) var(--espace-4);
+    border: 2px solid var(--couleur-bordure);
+    border-radius: var(--rayon);
+    background: var(--couleur-fond);
+}
+
+.pilule__corps .icone {
+    grid-row: span 2;
+    margin-top: 0.15rem;
+    color: var(--couleur-primaire);
+}
+
+.pilule__titre {
+    font-weight: 700;
+}
+
+.pilule__aide {
+    font-size: var(--taille-s);
+    color: var(--couleur-texte-doux);
+}
+
+.pilule:hover .pilule__corps {
+    background: var(--couleur-primaire-pale);
+}
+
+.pilule input:checked + .pilule__corps {
+    border-color: var(--couleur-primaire);
+    background: var(--couleur-primaire-pale);
+    box-shadow: inset 0 0 0 1px var(--couleur-primaire);
+}
+
+.pilule input:focus-visible + .pilule__corps {
+    outline: 3px solid var(--focus-couleur);
+    outline-offset: 2px;
+}
+
+.pilule input:disabled + .pilule__corps {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.apercu-parcours {
+    padding: var(--espace-4) var(--espace-5);
+    border: 1px dashed var(--couleur-primaire);
+    border-radius: var(--rayon);
+    background: var(--couleur-primaire-pale);
+}
+
+.apercu-parcours__titre {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-2);
+    font-size: var(--taille-m);
+}
+
+.apercu-parcours__resume {
+    font-weight: 700;
+}
+
+.apercu-parcours__liste {
+    display: grid;
+    gap: var(--espace-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.apercu-etape {
+    display: grid;
+    grid-template-columns: 2rem 1fr auto;
+    align-items: center;
+    gap: var(--espace-2);
+    margin: 0 !important;
+    padding: var(--espace-1) 0;
+    border-bottom: 1px solid var(--couleur-primaire-clair);
+}
+
+.apercu-etape__numero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--dep, var(--dep-commun));
+    color: #ffffff;
+    font-size: var(--taille-xs);
+    font-weight: 700;
+}
+
+.apercu-etape__meta {
+    font-size: var(--taille-xs);
+    color: var(--couleur-texte-doux);
+    white-space: nowrap;
+}
+
+.apercu-parcours__ignorees {
+    margin: var(--espace-3) 0 0;
+    font-size: var(--taille-s);
+    color: var(--couleur-texte-doux);
+}
+
+.formulaire-visite__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--espace-3);
+}
+
+.mention-rgpd {
+    display: flex;
+    gap: var(--espace-2);
+    margin: 0;
+    font-size: var(--taille-s);
+    color: var(--couleur-texte-doux);
+}
+
+/* L'assistant pas à pas n'est activé qu'avec JavaScript, sur petit écran (M03) */
+.est-assistant .assistant__etape:not(.est-active) {
+    display: none;
+}
+
+.est-assistant .apercu-parcours.est-masque-assistant {
+    display: none;
+}
+
+.assistant__etape:focus {
+    outline: none;
+}
+
+.assistant__etape:focus-visible {
+    outline: 3px solid var(--focus-couleur);
+    outline-offset: 6px;
+}
+
+/* Question sans objet pour le mode choisi (durée en navigation libre, départ en visite guidée) */
+.groupe-choix:disabled {
+    opacity: 0.55;
+}
+
+.groupe-choix:disabled .aide {
+    opacity: 1;
+}
