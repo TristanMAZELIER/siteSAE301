@@ -41,13 +41,14 @@ final class CommentaireApiController extends ApiController
         $this->exigerCsrf($requete);
         $donnees = $requete->corps();
         if ($service->estPiege($donnees)) {
-            return self::ok(['message' => ContributionService::messageMerci((string) ($donnees['type'] ?? '')), 'restantes' => $service->restantes()], 201);
+            return self::ok(['message' => $service->messagePiege($donnees), 'publiee' => null, 'restantes' => $service->restantes()], 201);
         }
         $commentaire = $service->creerCommentaire($donnees);
 
         return self::ok([
-            'message'      => ContributionService::messageMerci($commentaire->getType()->value),
+            'message'      => ContributionService::messageMerci($commentaire->getType()->value, $commentaire->estPublic()),
             'contribution' => $commentaire->toArray(false),
+            'publiee'      => $commentaire->estPublic() ? $commentaire->toArray(true) : null,
             'restantes'    => $service->restantes(),
         ], 201);
     }

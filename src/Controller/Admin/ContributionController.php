@@ -149,7 +149,7 @@ final class ContributionController extends AdminController
         }
     }
 
-    /** @return array{id: int, secondes: int}|null  */
+    /** @return array{id: int, secondes: int}|null */
     private function annulationEnCours(): ?array
     {
         $annulation = $_SESSION[self::CLE_ANNULATION] ?? null;
@@ -166,9 +166,13 @@ final class ContributionController extends AdminController
         return $c->getType() === TypeContribution::QUESTION ? 'Valider et publier la question' : 'Valider et publier';
     }
 
+    /** @param array<int, string> $logins */
     public static function auteurDecision(Commentaire $c, array $logins): string
     {
         $id = $c->getIdAdmin();
+        if ($id === null && $c->estPublieeAutomatiquement()) {
+            return 'publication automatique';
+        }
 
         return $id !== null ? ($logins[$id] ?? 'compte supprimé') : '—';
     }

@@ -43,8 +43,14 @@ final class ContributionService
         return max(0, $this->quota() - count($this->envoyees()));
     }
 
-    public static function messageMerci(string $type): string
+
+    public static function messageMerci(string $type, bool $publiee = false): string
     {
+        if ($publiee) {
+            return $type === 'question'
+                ? 'Merci ! Ta question est publiée : l’équipe y répondra dès que possible. Elle peut encore la retirer si elle ne respecte pas la charte.'
+                : 'Merci ! Ton avis est publié. L’équipe peut encore le retirer s’il ne respecte pas la charte.';
+        }
         $suivi = sprintf(
             ' Délai de modération : moins de %d heures. Tu peux suivre son état dans « Mes contributions ».',
             (int) Config::get('visite.delai_moderation_heures', 48),
@@ -56,6 +62,28 @@ final class ContributionService
             'demande'     => 'Merci ! Ta proposition a bien été envoyée : l’équipe va l’étudier.' . $suivi,
             default       => 'Merci ! Ton avis a bien été envoyé : il sera visible après validation par l’équipe.' . $suivi,
         };
+    }
+
+
+    public function publicationAutomatique(string $type, string $contenu, string $pseudo = ''): bool
+    {
+        $typeContribution = TypeContribution::tryFrom($type);
+        if (!Config::get('visite.publication_automatique', false) || $typeContribution === null || !$typeContribution->estPubliable()) {
+            return false;
+        }
+        $controle = new ControleContenu();
+
+        return $controle->termeInterdit($contenu) === null && $controle->termeInterdit($pseudo) === null;
+    }
+
+    /**
+     * @param array<string, mixed> $donnees
+     */
+    public function messagePiege(array $donnees): string
+    {
+        $type = (string) ($donnees['type'] ?? '');
+
+        return self::messageMerci($type, $this->publicationAutomatique($type, (string) ($donnees['contenu'] ?? ''), (string) ($donnees['nom_auteur'] ?? '')));
     }
 
     /** @param array<string, mixed> $donnees */
@@ -92,6 +120,9 @@ final class ContributionService
         }
         if ($erreurs !== []) {
             throw HttpException::validation($erreurs);
+        }
+        if ($this->publicationAutomatique($commentaire->getType()->value, $commentaire->getContenu(), $commentaire->getNomAuteur())) {
+            $commentaire->publierAutomatiquement();
         }
         $this->commentaires->enregistrer($commentaire);
         $this->memoriser('commentaire', (int) $commentaire->getId());

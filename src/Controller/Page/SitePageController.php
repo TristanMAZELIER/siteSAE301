@@ -21,6 +21,7 @@ use App\Service\LieuService;
 use App\Service\ParcoursService;
 use App\Service\VisiteService;
 
+
 final class SitePageController extends PageController
 {
     private const PAR_PAGE = 20;
@@ -303,14 +304,14 @@ final class SitePageController extends PageController
         $service = new ContributionService();
 
         if ($service->estPiege($donnees)) {
-            Flash::ajouter('succes', ContributionService::messageMerci($type === 'commentaire' ? (string) ($donnees['type'] ?? '') : 'demande'));
+            Flash::ajouter('succes', $type === 'commentaire' ? $service->messagePiege($donnees) : ContributionService::messageMerci('demande'));
 
             return $this->rediriger($retour);
         }
         try {
             if ($type === 'commentaire') {
                 $commentaire = $service->creerCommentaire($donnees);
-                Flash::ajouter('succes', ContributionService::messageMerci($commentaire->getType()->value));
+                Flash::ajouter('succes', ContributionService::messageMerci($commentaire->getType()->value, $commentaire->estPublic()));
             } else {
                 $service->creerDemande($donnees);
                 Flash::ajouter('succes', ContributionService::messageMerci('demande'));

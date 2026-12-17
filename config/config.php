@@ -35,6 +35,7 @@ $config = [
         2 => ['nom' => '2e étage',        'court' => 'Niv. 2', 'plan' => 'assets/img/plans/niveau-2.webp', 'largeur' => 1000, 'hauteur' => 996],
         3 => ['nom' => '3e étage',        'court' => 'Niv. 3', 'plan' => 'assets/img/plans/niveau-3.webp', 'largeur' => 1000, 'hauteur' => 1032],
     ],
+
     'depart_par_defaut' => 1,
 
     'visite' => [
@@ -44,6 +45,7 @@ $config = [
         'conservation_mois'   => 13,
         'conservation_refus_mois' => 6,
         'delai_annulation'    => 15,
+        'publication_automatique' => true,
     ],
 
     'medias' => [
@@ -76,9 +78,9 @@ $config = [
     ],
 
     'recap' => [
-        'destinataire'    => null,   // ex. 'visite-virtuelle@exemple.fr' [à compléter]
-        'expediteur'      => null,   // adresse « From » acceptée par le serveur d'envoi [à compléter]
-        'url_back_office' => null,   // ex. 'https://visite.exemple.fr/admin/' pour des liens cliquables
+        'destinataire'    => null,
+        'expediteur'      => null,
+        'url_back_office' => null,
     ],
 ];
 
