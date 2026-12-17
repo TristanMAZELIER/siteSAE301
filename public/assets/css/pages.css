@@ -747,3 +747,42 @@
 .texte-long p {
     max-width: 46rem;
 }
+
+/* ---------- Plan du site ---------- */
+.plan-site__niveaux {
+    display: grid;
+    gap: var(--espace-5);
+}
+
+@media (min-width: 56em) {
+    .plan-site__niveaux {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.plan-site__niveau h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-2);
+}
+
+.plan-site__lieux {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.plan-site__lieux li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--espace-2);
+    margin: 0;
+    padding: var(--espace-1) 0;
+    border-bottom: 1px solid var(--couleur-fond-doux);
+}
+
+.plan-site__meta {
+    font-size: var(--taille-xs);
+    color: var(--couleur-texte-doux);
+}
