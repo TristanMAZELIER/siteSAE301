@@ -945,3 +945,330 @@
     padding-left: var(--espace-1);
     border-left: 0;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*6. Graphiques (HTML/CSS, sans bibliothèque)*/
+/*Barres fines, bout arrondi, ligne de base fine et discrète, seules la valeur maximale et la dernière valeur sont écrites sur l'histogramme : les autres
+   s'affichent au survol et toutes figurent dans le tableau « Voir les données ».*/
+.graphique {
+    margin: 0;
+}
+
+.graphique__titre {
+    margin-bottom: var(--espace-4);
+    font-weight: 700;
+    color: var(--couleur-texte);
+}
+
+.graphique__total {
+    font-weight: 400;
+    color: var(--couleur-texte-doux);
+}
+
+.graphique__note,
+.graphique__vide {
+    margin: var(--espace-3) 0 0;
+    font-size: var(--taille-s);
+    color: var(--couleur-texte-doux);
+}
+
+.graphique__donnees {
+    margin-top: var(--espace-3);
+}
+
+.graphique__donnees > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cible-tactile);
+    font-size: var(--taille-s);
+    font-weight: 700;
+    color: var(--couleur-primaire-fonce);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    cursor: pointer;
+}
+
+.graphique__donnees > .tableau-conteneur {
+    max-height: 22rem;
+    overflow: auto;
+}
+
+.grille-graphiques {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espace-5);
+    margin-bottom: var(--espace-5);
+}
+
+.grille-graphiques > .admin-section {
+    margin-bottom: 0;
+}
+
+@media (min-width: 60em) {
+    .grille-graphiques {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+
+/* Histogramme vertical */
+.histogramme {
+    --hauteur-etiquettes: 1.5rem;
+
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Ligne de base, sous les colonnes et au-dessus des dates */
+.histogramme::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: var(--hauteur-etiquettes);
+    left: 0;
+    border-top: 1px solid var(--couleur-bordure-forte);
+    pointer-events: none;
+}
+
+.histogramme--dense {
+    gap: 1px;
+}
+
+.histogramme__colonne {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding-bottom: var(--hauteur-etiquettes);
+}
+
+.histogramme__piste {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    height: 10rem;
+    padding-top: 1.4rem;
+    background: linear-gradient(var(--graphique-grille), var(--graphique-grille)) 0 1.4rem / 100% 1px no-repeat;
+}
+
+.histogramme__barre {
+    position: relative;
+    width: 100%;
+    max-width: 24px;
+    height: var(--part, 0%);
+    border-radius: 4px 4px 0 0;
+    background: var(--graphique-serie);
+    transition: background-color var(--duree-transition);
+}
+
+.histogramme__valeur {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    padding-bottom: 0.2rem;
+    transform: translateX(-50%);
+    font-size: var(--taille-xs);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--couleur-texte);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Hors flux : centrée sous sa colonne sans imposer de largeur minimale au graphique */
+.histogramme__etiquette {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    height: var(--hauteur-etiquettes);
+    padding-top: 0.3rem;
+    font-size: var(--taille-xs);
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--couleur-texte-doux);
+    font-variant-numeric: tabular-nums;
+}
+
+.histogramme__etiquette.est-masquee {
+    visibility: hidden;
+}
+
+/* Petit écran : une date sur deux (la plus récente reste toujours affichée) */
+@media (max-width: 47.99em) {
+    .histogramme__etiquette.est-secondaire {
+        visibility: hidden;
+    }
+}
+
+/* Bulle au survol : valeur en premier, date ensuite */
+.histogramme__bulle {
+    position: absolute;
+    bottom: calc(100% - 1rem);
+    left: 50%;
+    z-index: 3;
+    display: none;
+    min-width: max-content;
+    padding: var(--espace-1) var(--espace-2);
+    border-radius: var(--rayon-petit);
+    background: var(--couleur-fond-sombre);
+    color: #ffffff;
+    font-size: var(--taille-xs);
+    line-height: 1.3;
+    transform: translateX(-50%);
+    pointer-events: none;
+    box-shadow: var(--ombre);
+}
+
+.histogramme__bulle strong {
+    display: block;
+    font-size: var(--taille-s);
+}
+
+.histogramme__colonne:nth-child(-n + 3) .histogramme__bulle {
+    left: 0;
+    transform: none;
+}
+
+.histogramme__colonne:nth-last-child(-n + 3) .histogramme__bulle {
+    right: 0;
+    left: auto;
+    transform: none;
+}
+
+.histogramme__colonne:hover .histogramme__bulle {
+    display: block;
+}
+
+.histogramme__colonne:hover .histogramme__barre {
+    background: var(--graphique-serie-survol);
+}
+
+/* Barres horizontales */
+.barres {
+    display: grid;
+    gap: var(--espace-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.barres__ligne {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--espace-1) var(--espace-3);
+    margin: 0;
+}
+
+.barres__libelle {
+    grid-column: 1 / -1;
+    font-size: var(--taille-s);
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 36em) {
+    .barres__ligne {
+        grid-template-columns: minmax(8rem, 36%) minmax(0, 1fr) auto;
+    }
+
+    .barres__libelle {
+        grid-column: auto;
+    }
+}
+
+.barres__piste {
+    display: block;
+    height: 0.875rem;
+}
+
+.barres__barre {
+    display: block;
+    width: var(--part, 0%);
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    background: var(--graphique-serie);
+    transition: background-color var(--duree-transition);
+}
+
+.barres__ligne--neutre .barres__barre {
+    background: var(--graphique-attenue);
+}
+
+.barres__valeur {
+    min-width: 4.5rem;
+    font-size: var(--taille-s);
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.barres__bulle {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.25rem);
+    z-index: 3;
+    display: none;
+    padding: var(--espace-1) var(--espace-2);
+    border-radius: var(--rayon-petit);
+    background: var(--couleur-fond-sombre);
+    color: #ffffff;
+    font-size: var(--taille-xs);
+    pointer-events: none;
+    box-shadow: var(--ombre);
+}
+
+.barres__ligne:hover .barres__bulle {
+    display: block;
+}
+
+.barres__ligne:hover .barres__barre {
+    background: var(--graphique-serie-survol);
+}
+
+.barres__ligne--neutre:hover .barres__barre {
+    background: var(--couleur-texte-doux);
+}
+
+/* Barre fine dans une cellule de tableau (entonnoir d'un parcours) */
+.barre-cellule {
+    display: inline-block;
+    width: 6rem;
+    height: 0.5rem;
+    margin-right: var(--espace-2);
+    vertical-align: middle;
+}
+
+.barre-cellule__barre {
+    display: block;
+    width: var(--part, 0%);
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    background: var(--graphique-serie);
+}
