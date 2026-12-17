@@ -1,0 +1,257 @@
+/* ==========================================================================
+   Visionneuse 360° (viewer360.js) : cadre, toile WebGL, image de repli,
+   commandes, placement d’un point, marqueurs (flèches et points d’information).
+   Feuille partagée par la page de visite et par l’éditeur du back-office.
+   ========================================================================== */
+
+/* ---------- Visionneuse ---------- */
+.visionneuse {
+    position: relative;
+}
+
+.visionneuse__cadre {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    min-height: 16rem;
+    max-height: 78vh;
+    border-radius: var(--rayon-grand);
+    background: var(--couleur-fond-sombre);
+    color: #ffffff;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* Téléphone tenu verticalement : vue carrée, plus confortable pour regarder autour de soi */
+@media (max-width: 39.99em) {
+    .visionneuse__cadre {
+        aspect-ratio: 1 / 1;
+        max-height: 70vh;
+    }
+
+    .visionneuse__commandes {
+        right: var(--espace-2);
+        bottom: var(--espace-2);
+        gap: 2px;
+    }
+
+    .visionneuse__commandes .bouton-icone {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+}
+
+@media (min-width: 40em) {
+    .visionneuse__cadre {
+        aspect-ratio: 16 / 9;
+    }
+}
+
+.visionneuse__cadre.est-plein-ecran,
+.visionneuse__cadre:fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-dialogue);
+    width: 100vw;
+    height: 100vh;
+    max-height: none;
+    aspect-ratio: auto;
+    border-radius: 0;
+}
+
+.visionneuse__toile {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    outline: none;
+}
+
+/* Tant que la première photo n'est pas prête, l'image de repli (déjà chargée) reste visible */
+.visionneuse__toile.est-en-attente {
+    opacity: 0;
+}
+
+html.a-plein-ecran,
+html.a-plein-ecran body {
+    overflow: hidden;
+}
+
+.visionneuse__toile:active {
+    cursor: grabbing;
+}
+
+.visionneuse__toile:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 4px #ffffff, inset 0 0 0 7px var(--couleur-texte);
+}
+
+.visionneuse__cadre.est-en-choix .visionneuse__toile {
+    cursor: crosshair;
+}
+
+.visionneuse__repli {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.visionneuse__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Repli sans WebGL : image équirectangulaire défilable horizontalement */
+.visionneuse__repli.est-defilant {
+    display: block;
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x;
+}
+
+.visionneuse__repli.est-defilant .visionneuse__image,
+.visionneuse__repli.est-defilant canvas {
+    width: auto;
+    max-width: none;
+    height: 100%;
+    object-fit: initial;
+}
+
+.visionneuse__a-venir {
+    display: grid;
+    justify-items: center;
+    gap: var(--espace-3);
+    padding: var(--espace-5);
+    text-align: center;
+}
+
+.visionneuse__a-venir p {
+    margin: 0;
+    max-width: 26rem;
+}
+
+.visionneuse__sans-js {
+    position: absolute;
+    left: var(--espace-4);
+    right: var(--espace-4);
+    bottom: var(--espace-4);
+    margin: 0;
+    padding: var(--espace-3);
+    border-radius: var(--rayon);
+    background: rgb(0 0 0 / 0.7);
+}
+
+.visionneuse__chargement {
+    position: absolute;
+    top: var(--espace-3);
+    left: var(--espace-3);
+    z-index: 3;
+    margin: 0;
+    padding: var(--espace-1) var(--espace-3);
+    border-radius: var(--rayon-pilule);
+    background: rgb(0 0 0 / 0.72);
+    font-size: var(--taille-s);
+}
+
+.visionneuse__provisoire {
+    position: absolute;
+    top: var(--espace-3);
+    right: var(--espace-3);
+    z-index: 3;
+    margin: 0;
+    padding: var(--espace-1) var(--espace-3);
+    border-radius: var(--rayon-pilule);
+    background: rgb(0 0 0 / 0.72);
+    font-size: var(--taille-xs);
+    font-weight: 700;
+}
+
+.visionneuse__reticule {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: -1.25rem 0 0 -1.25rem;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgb(0 0 0 / 0.6);
+    pointer-events: none;
+}
+
+.visionneuse__reticule::before,
+.visionneuse__reticule::after {
+    content: "";
+    position: absolute;
+    background: #ffffff;
+}
+
+.visionneuse__reticule::before {
+    top: 50%;
+    left: -0.5rem;
+    right: -0.5rem;
+    height: 2px;
+    margin-top: -1px;
+}
+
+.visionneuse__reticule::after {
+    left: 50%;
+    top: -0.5rem;
+    bottom: -0.5rem;
+    width: 2px;
+    margin-left: -1px;
+}
+
+.visionneuse__consigne {
+    position: absolute;
+    left: 50%;
+    bottom: 4.25rem;
+    z-index: 3;
+    max-width: calc(100% - 2rem);
+    margin: 0;
+    padding: var(--espace-2) var(--espace-4);
+    border-radius: var(--rayon);
+    background: rgb(0 0 0 / 0.78);
+    text-align: center;
+    transform: translateX(-50%);
+}
+
+.visionneuse__consigne .bouton {
+    margin-top: var(--espace-2);
+    border-color: #ffffff;
+    background: transparent;
+    color: #ffffff;
+}
+
+/* Barre de commandes (dans le cadre pour rester visible en plein écran) */
+.visionneuse__commandes {
+    position: absolute;
+    right: var(--espace-3);
+    bottom: var(--espace-3);
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-1);
+    padding: var(--espace-1);
+    border-radius: var(--rayon);
+    background: rgb(255 255 255 / 0.92);
+    box-shadow: var(--ombre);
+}
+
+.visionneuse__commandes .bouton-icone {
+    border-color: transparent;
+}
+
+.visionneuse__aide {
+    display: flex;
+    gap: var(--espace-2);
+    margin: var(--espace-2) 0 0;
+    font-size: var(--taille-s);
+    color: var(--couleur-texte-doux);
+}
