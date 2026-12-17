@@ -656,3 +656,80 @@
     flex: 1 1 16rem;
     min-width: 0;
 }
+
+/* ---------- Contributions ---------- */
+.contributions-grille {
+    display: grid;
+    gap: var(--espace-6);
+}
+
+@media (min-width: 64em) {
+    .contributions-grille {
+        grid-template-columns: minmax(0, 1fr) 22rem;
+        align-items: start;
+    }
+
+    .contributions-grille__suivi {
+        position: sticky;
+        top: var(--espace-4);
+    }
+}
+
+.filtres {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--espace-3);
+    margin-bottom: var(--espace-4);
+    padding: var(--espace-4);
+    border-radius: var(--rayon);
+    background: var(--couleur-fond-doux);
+}
+
+.filtres .champ {
+    flex: 1 1 13rem;
+}
+
+.resultats {
+    font-weight: 700;
+}
+
+.vide {
+    padding: var(--espace-5);
+    border-radius: var(--rayon);
+    background: var(--couleur-fond-doux);
+    color: var(--couleur-texte-doux);
+}
+
+.suivi {
+    display: grid;
+    gap: var(--espace-3);
+    margin: 0 0 var(--espace-4);
+    padding: 0;
+    list-style: none;
+}
+
+.suivi__item {
+    margin: 0;
+    padding-bottom: var(--espace-3);
+    border-bottom: 1px solid var(--couleur-bordure);
+}
+
+.suivi__texte,
+.suivi__motif {
+    margin: var(--espace-1) 0 0;
+    font-size: var(--taille-s);
+}
+
+.suivi__motif {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-1);
+    color: var(--couleur-texte-doux);
+}
+
+.suivi__quota {
+    margin: 0;
+    font-weight: 700;
+    font-size: var(--taille-s);
+}
