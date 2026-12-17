@@ -447,3 +447,62 @@
 .groupe-choix:disabled .aide {
     opacity: 1;
 }
+
+/* ---------- Accueil : départements, journées portes ouvertes ---------- */
+.departements__liste {
+    display: grid;
+    gap: var(--espace-4);
+    margin: 0 0 var(--espace-4);
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 40em) {
+    .departements__liste {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 64em) {
+    .departements__liste {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.carte-departement {
+    margin: 0;
+    padding: var(--espace-5);
+    border-top: 6px solid var(--dep);
+    border-radius: var(--rayon);
+    background: var(--dep-fond);
+}
+
+.carte-departement__titre {
+    color: var(--dep);
+}
+
+.carte-departement p {
+    margin: 0;
+}
+
+.departements__legende {
+    color: var(--couleur-texte-doux);
+}
+
+.jpo {
+    padding-block: var(--espace-6) !important;
+    background: var(--couleur-primaire);
+    color: #ffffff;
+}
+
+.jpo__interieur {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espace-4);
+}
+
+.jpo p {
+    margin: 0;
+}
