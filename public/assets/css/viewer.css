@@ -255,3 +255,144 @@ html.a-plein-ecran body {
     font-size: var(--taille-s);
     color: var(--couleur-texte-doux);
 }
+
+/* ---------- Marqueurs (flèches de déplacement et points d'information) ---------- */
+.marqueurs {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.marqueur {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    margin: -1.5rem 0 0 -1.5rem;
+    padding: 0;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    background: rgb(0 58 68 / 0.78);
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.45);
+    pointer-events: auto;
+    will-change: transform;
+    transition: background-color var(--duree-transition), scale var(--duree-transition);
+}
+
+.marqueur::before {
+    content: "";
+    width: 0.85rem;
+    height: 0.85rem;
+    margin-top: 0.35rem;
+    border-top: 4px solid currentColor;
+    border-left: 4px solid currentColor;
+    transform: rotate(45deg);
+}
+
+.marqueur--etage-haut::before,
+.marqueur--etage-bas::before {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0;
+    border: 0;
+    transform: none;
+    background:
+        linear-gradient(currentColor, currentColor) 0 100% / 35% 30% no-repeat,
+        linear-gradient(currentColor, currentColor) 33% 66% / 35% 30% no-repeat,
+        linear-gradient(currentColor, currentColor) 66% 33% / 35% 30% no-repeat,
+        linear-gradient(currentColor, currentColor) 100% 0 / 34% 30% no-repeat;
+}
+
+.marqueur--etage-bas::before {
+    transform: scaleX(-1);
+}
+
+.marqueur--parcours {
+    background: rgb(0 109 130 / 0.92);
+    box-shadow: 0 0 0 4px rgb(149 193 31 / 0.9), 0 2px 10px rgb(0 0 0 / 0.45);
+}
+
+.marqueur--info {
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: -1.25rem 0 0 -1.25rem;
+    background: rgb(255 255 255 / 0.92);
+    color: var(--couleur-primaire-tres-fonce);
+    font-family: var(--police-titre);
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-style: italic;
+}
+
+.marqueur--info::before {
+    content: "i";
+    width: auto;
+    height: auto;
+    margin: 0;
+    border: 0;
+    transform: none;
+}
+
+/* Marqueur sorti du champ de vision : invisible mais toujours atteignable au clavier
+   (le focus fait pivoter la vue vers lui). */
+.marqueur.est-hors-champ {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.marqueur.est-hors-champ:focus-visible {
+    opacity: 1;
+}
+
+.marqueur--brouillon {
+    background: rgb(149 193 31 / 0.95);
+    color: var(--couleur-texte);
+    border-style: dashed;
+}
+
+.marqueur:hover,
+.marqueur:focus-visible {
+    scale: 1.12;
+    background: var(--couleur-primaire);
+    color: #ffffff;
+}
+
+.marqueur:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 7px var(--couleur-texte);
+}
+
+.marqueur__etiquette {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 50%;
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--rayon-petit);
+    background: rgb(0 0 0 / 0.82);
+    color: #ffffff;
+    font-family: var(--police-texte);
+    font-size: var(--taille-xs);
+    font-style: normal;
+    font-weight: 700;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.marqueur--info .marqueur__etiquette {
+    opacity: 0;
+    transition: opacity var(--duree-transition);
+}
+
+.marqueur--info:hover .marqueur__etiquette,
+.marqueur--info:focus-visible .marqueur__etiquette {
+    opacity: 1;
+}
