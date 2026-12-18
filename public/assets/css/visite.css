@@ -1,0 +1,131 @@
+/* ==========================================================================
+   Page de visite (D04 à D07) : bandeau du parcours, navigation, panneau
+   d’informations, mini-carte des plans (la visionneuse est dans viewer.css)
+   ========================================================================== */
+
+.page-visite .pied {
+    margin-top: var(--espace-6);
+}
+
+/* ---------- Bandeau : mode de visite et progression ---------- */
+.visite__bandeau {
+    background: var(--couleur-primaire-pale);
+    border-bottom: 1px solid var(--couleur-primaire-clair);
+}
+
+.visite__bandeau-interieur {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-2) var(--espace-5);
+    padding-block: var(--espace-3);
+}
+
+.visite__mode {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-2);
+    margin: 0;
+    font-size: var(--taille-s);
+}
+
+.visite__mode > .icone {
+    color: var(--couleur-primaire);
+}
+
+.progression {
+    display: grid;
+    gap: var(--espace-1);
+    flex: 1 1 14rem;
+    max-width: 26rem;
+}
+
+.progression__texte {
+    margin: 0;
+    font-weight: 700;
+    font-size: var(--taille-s);
+}
+
+.progression__vues {
+    font-weight: 400;
+    color: var(--couleur-texte-doux);
+}
+
+.progression__barre {
+    width: 100%;
+    height: 0.625rem;
+    border: 0;
+    border-radius: var(--rayon-pilule);
+    background: #ffffff;
+    overflow: hidden;
+    appearance: none;
+    -webkit-appearance: none;
+    box-shadow: inset 0 0 0 1px var(--couleur-primaire-clair);
+}
+
+.progression__barre::-webkit-progress-bar {
+    background: #ffffff;
+    border-radius: var(--rayon-pilule);
+}
+
+.progression__barre::-webkit-progress-value {
+    background: var(--couleur-primaire);
+    border-radius: var(--rayon-pilule);
+}
+
+.progression__barre::-moz-progress-bar {
+    background: var(--couleur-primaire);
+    border-radius: var(--rayon-pilule);
+}
+
+.visite__actions-globales {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-2);
+    margin-left: auto;
+}
+
+/* ---------- Grille principale ---------- */
+.visite__grille {
+    display: grid;
+    gap: var(--espace-5);
+    padding-top: var(--espace-4);
+}
+
+@media (min-width: 64em) {
+    .visite__grille {
+        grid-template-columns: minmax(0, 1fr) 24rem;
+        align-items: start;
+    }
+}
+
+@media (min-width: 90em) {
+    .visite__grille {
+        grid-template-columns: minmax(0, 1fr) 28rem;
+    }
+}
+
+.lieu-entete {
+    margin-bottom: var(--espace-3);
+}
+
+.lieu-entete__fil {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-2);
+    margin-bottom: var(--espace-2);
+}
+
+.lieu-entete__titre {
+    margin: 0;
+    font-size: var(--taille-xxl);
+}
+
+.lieu-entete__titre:focus {
+    outline: none;
+}
+
+.lieu-entete__titre:focus-visible {
+    outline: 3px solid var(--focus-couleur);
+}
