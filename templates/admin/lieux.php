@@ -102,7 +102,7 @@ $classesPhoto = ['disponible' => 'validee', 'a_venir' => 'en_attente', 'manquant
             <tr id="lieu-<?= e($s->getId()) ?>">
                 <th scope="row">
                     <a class="tableau__lien" href="<?= e(url('admin/lieu.php?id=' . $s->getId())) ?>"><?= e($nom) ?></a>
-<?php if ($s->estPassage()): ?>
+<?php if ($s->estCouloir()): ?>
                     <span class="badge">Passage</span>
 <?php endif; ?>
 <?php if ($n['en_attente'] > 0): ?>

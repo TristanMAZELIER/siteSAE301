@@ -71,7 +71,7 @@ $types = [
 
     <div class="case-a-cocher">
         <input type="checkbox" id="consentement-contribution" name="consentement" value="1" required<?= aria_erreur($erreurs, 'consentement', 'consentement-contribution') ?>>
-        <label for="consentement-contribution">J’accepte la <a href="<?= e(url('charte.php')) ?>">charte de modération</a> : mon message sera relu par l’équipe avant toute publication.</label>
+        <label for="consentement-contribution">J’accepte la <a href="<?= e(url('charte.php')) ?>">charte de modération</a> : mon message pourra être retiré par l’équipe s’il ne la respecte pas.</label>
         <?= message_erreur($erreurs, 'consentement', 'consentement-contribution') ?>
     </div>
 

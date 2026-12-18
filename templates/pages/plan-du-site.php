@@ -33,7 +33,7 @@
                 <ul class="plan-site__lieux">
 <?php foreach ($salles as $salle): ?>
                     <li class="dep-<?= e($salle->getDepartement()->value) ?>">
-                        <span class="pastille<?= $salle->estPassage() ? ' pastille--petite' : '' ?>" aria-hidden="true"></span>
+                        <span class="pastille<?= $salle->estCouloir() ? ' pastille--petite' : '' ?>" aria-hidden="true"></span>
                         <a href="<?= e(url('visite.php?salle=' . (int) $salle->getId())) ?>"><?= e($salle->getNom()) ?></a>
                         <span class="plan-site__meta"><?= e($salle->getDepartement()->libelle()) ?><?= $salle->isAccessiblePmr() ? '' : ' · non accessible en fauteuil' ?></span>
                     </li>

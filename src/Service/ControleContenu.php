@@ -7,6 +7,7 @@ namespace App\Service;
 
 final class ControleContenu
 {
+
     private const TERMES_SIGNALES = [
         'connard*', 'connasse*', 'salope*', 'encul*', 'pute', 'putain', 'nique', 'merd*', 'abruti*', 'débile*',
         'idiot*', 'pd', 'batard*', 'bâtard*', 'fdp', 'ntm', 'tg',
@@ -81,6 +82,11 @@ final class ControleContenu
         ];
 
         return $controles;
+    }
+
+    public function termeInterdit(string $texte): ?string
+    {
+        return $this->termeSignale($texte);
     }
 
     private function termeSignale(string $texte): ?string

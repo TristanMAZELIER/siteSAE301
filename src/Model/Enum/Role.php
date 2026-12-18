@@ -1,5 +1,11 @@
 <?php
-enum Role: string {
+
+declare(strict_types=1);
+
+namespace App\Model\Enum;
+
+enum Role: string
+{
     case ADMIN = 'admin';
     case MODERATEUR = 'moderateur';
 
@@ -11,4 +17,3 @@ enum Role: string {
         };
     }
 }
-?>

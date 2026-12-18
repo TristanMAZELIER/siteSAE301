@@ -7,6 +7,7 @@ namespace App\Model;
 use App\Model\Enum\EtatContribution;
 use App\Model\Enum\TypeContribution;
 
+
 class Commentaire
 {
     public const PSEUDO_DEFAUT = 'Anonyme';
@@ -55,7 +56,7 @@ class Commentaire
     }
 
     /**
-     * @return array<string, string> 
+     * @return array<string, string>
      */
     public function valider(): array
     {
@@ -86,10 +87,26 @@ class Commentaire
     {
         $this->exigerEnAttente();
         if ($this->type === TypeContribution::SIGNALEMENT) {
-            throw new \DomainException('Un signalement n’est jamais publié : marquez-le comme traité.');
+            throw new \DomainException('Un signalement n’est jamais publié : marquez-le comme traité (RG13).');
         }
         $this->etat = EtatContribution::VALIDEE;
         $this->tracer($a);
+    }
+
+    public function publierAutomatiquement(): void
+    {
+        $this->exigerEnAttente();
+        if (!$this->type->estPubliable()) {
+            throw new \DomainException('Un signalement n’est jamais publié.');
+        }
+        $this->etat = EtatContribution::VALIDEE;
+        $this->modereLe = new \DateTime();
+        $this->idAdmin = null;
+    }
+
+    public function estPublieeAutomatiquement(): bool
+    {
+        return $this->etat === EtatContribution::VALIDEE && $this->idAdmin === null && $this->modereLe !== null;
     }
 
     public function refuser(Administrateur $a, string $motif): void

@@ -1,0 +1,7 @@
+# Repli pour les hébergements où la racine web ne peut pas pointer sur public/ :
+# toutes les requêtes sont servies depuis public/, le code (src/, config/, sql/…) reste inaccessible.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
