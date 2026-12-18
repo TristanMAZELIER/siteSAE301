@@ -508,3 +508,35 @@
     max-width: 100%;
     max-height: calc(100vh - 14rem);
 }
+
+/* ---------- Questions et avis ---------- */
+.liste-contributions__vide {
+    color: var(--couleur-texte-doux);
+}
+
+.formulaire--contribution .groupe-choix--compact .radio {
+    grid-template-columns: auto 1fr;
+}
+
+.groupe-point {
+    display: grid;
+    gap: var(--espace-3);
+    padding: var(--espace-4);
+    border: 1px dashed var(--couleur-primaire);
+    border-radius: var(--rayon);
+}
+
+.groupe-point legend {
+    padding-inline: var(--espace-2);
+}
+
+.placement {
+    display: grid;
+    gap: var(--espace-2);
+    justify-items: start;
+}
+
+.placement.est-place [data-placement-etat] {
+    color: var(--couleur-succes);
+    font-weight: 700;
+}
