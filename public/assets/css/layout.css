@@ -1,0 +1,419 @@
+/* ==========================================================================
+   Mise en page : conteneurs, en-tête (barre tricolore, bloc-marque, logo),
+   menu principal, pied de page avec la vague UCA
+   ========================================================================== */
+
+.conteneur,
+.conteneur-large {
+    width: 100%;
+    max-width: var(--largeur-contenu);
+    margin-inline: auto;
+    padding-inline: var(--espace-4);
+}
+
+.conteneur-large {
+    max-width: var(--largeur-large);
+}
+
+.conteneur--etroit {
+    max-width: var(--largeur-etroite);
+}
+
+@media (min-width: 48em) {
+    .conteneur,
+    .conteneur-large {
+        padding-inline: var(--espace-6);
+    }
+}
+
+.section {
+    padding-block: var(--espace-7);
+}
+
+.section + .section {
+    padding-top: 0;
+}
+
+.titre-page {
+    margin-bottom: var(--espace-4);
+}
+
+.titre-section {
+    font-size: var(--taille-xl);
+    margin-bottom: var(--espace-4);
+}
+
+.titre-section--clair {
+    color: #ffffff;
+}
+
+.surtitre {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-2);
+    margin-bottom: var(--espace-2);
+    font-size: var(--taille-s);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--couleur-primaire);
+}
+
+.chapo {
+    font-size: var(--taille-l);
+    color: var(--couleur-texte-doux);
+    max-width: 46rem;
+}
+
+.flashs {
+    padding-top: var(--espace-4);
+}
+
+/* ---------- Barre tricolore UCA (haut de page) ---------- */
+.barre-tricolore {
+    display: flex;
+    height: 0.375rem;
+}
+
+.barre-tricolore span {
+    flex: 1;
+}
+
+.barre-tricolore span:nth-child(1) {
+    background: var(--uca-bleu-canard);
+}
+
+.barre-tricolore span:nth-child(2) {
+    background: var(--uca-turquoise);
+}
+
+.barre-tricolore span:nth-child(3) {
+    background: var(--uca-gris);
+}
+
+/* ---------- En-tête ---------- */
+.entete {
+    position: relative;
+    z-index: var(--z-entete);
+    background: var(--couleur-fond);
+    border-bottom: 1px solid var(--couleur-bordure);
+}
+
+.entete__interieur {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espace-3) var(--espace-5);
+    padding-block: var(--espace-3);
+}
+
+.entete__marques {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-4);
+    min-width: 0;
+}
+
+.entete__accueil {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-3);
+    color: inherit;
+    text-decoration: none;
+}
+
+.entete__accueil:hover .entete__nom {
+    text-decoration: underline;
+}
+
+/* Zone de protection du logo : marge équivalente à la hauteur du « U » */
+.entete__logo {
+    width: auto;
+    height: 3.25rem;
+    padding: 0.2rem;
+}
+
+.entete__titre {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    padding-left: var(--espace-3);
+    border-left: 1px solid var(--couleur-bordure);
+}
+
+.entete__surtitre {
+    font-size: var(--taille-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--couleur-primaire);
+}
+
+.entete__nom {
+    font-size: var(--taille-m);
+    font-weight: 700;
+    color: var(--couleur-primaire-tres-fonce);
+}
+
+/* Petits écrans : marques, titre et bouton du menu tiennent sur une seule ligne */
+@media (max-width: 29.99em) {
+    .entete__interieur {
+        flex-wrap: nowrap;
+        gap: var(--espace-2);
+    }
+
+    .entete__marques {
+        gap: var(--espace-2);
+    }
+
+    .entete__marques .bloc-marque {
+        padding-right: 0;
+    }
+
+    .entete__logo {
+        height: 2.75rem;
+    }
+
+    .entete__accueil {
+        gap: var(--espace-2);
+    }
+
+    .entete__titre {
+        padding-left: var(--espace-2);
+    }
+
+    .entete__nom {
+        font-size: var(--taille-s);
+    }
+
+    /* Bouton réduit à son icône (le nom « Menu » reste lu par les lecteurs d'écran) */
+    .nav-principale__libelle {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .js .nav-principale .nav-principale__bascule {
+        min-width: var(--cible-tactile);
+        padding-inline: var(--espace-2);
+    }
+}
+
+@media (min-width: 48em) {
+    .entete__logo {
+        height: 4rem;
+    }
+
+    .entete__nom {
+        font-size: var(--taille-l);
+    }
+}
+
+/* Bloc-marque de l'État (repère typographique provisoire, voir templates/partials/bloc-marque.php) */
+.bloc-marque {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+    padding-right: var(--espace-3);
+    font-family: var(--police-texte);
+    color: var(--couleur-texte);
+}
+
+.bloc-marque__nom {
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.bloc-marque__devise {
+    font-family: var(--police-titre);
+    font-size: 0.55rem;
+    font-style: italic;
+    line-height: 1.15;
+}
+
+.bloc-marque--blanc {
+    color: #ffffff;
+}
+
+@media (max-width: 29.99em) {
+    .bloc-marque__devise {
+        display: none;
+    }
+
+    .entete__surtitre {
+        display: none;
+    }
+}
+
+/* ---------- Menu principal ---------- */
+.nav-principale {
+    margin-left: auto;
+}
+
+.nav-principale__liste {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-1) var(--espace-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nav-principale__liste li {
+    margin: 0;
+}
+
+.nav-principale__liste a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cible-tactile);
+    padding: var(--espace-2) var(--espace-3);
+    border-radius: var(--rayon);
+    font-weight: 700;
+    color: var(--couleur-primaire-tres-fonce);
+    text-decoration: none;
+}
+
+.nav-principale__liste a:hover {
+    background: var(--couleur-primaire-pale);
+    text-decoration: underline;
+}
+
+.nav-principale__liste a[aria-current="page"] {
+    color: var(--couleur-primaire);
+    box-shadow: inset 0 -3px 0 var(--couleur-primaire);
+    border-radius: var(--rayon) var(--rayon) 0 0;
+}
+
+/* Sélecteur renforcé : la classe .bouton (components.css, chargée après) ne doit pas l'afficher */
+.nav-principale .nav-principale__bascule {
+    display: none;
+}
+
+/* Sur petit écran, avec JavaScript : menu repliable (sans JS, le menu reste affiché) */
+@media (max-width: 63.99em) {
+    .js .nav-principale .nav-principale__bascule {
+        display: inline-flex;
+    }
+
+    .js .nav-principale {
+        position: static;
+    }
+
+    .js .nav-principale__liste {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        gap: 0;
+        padding: var(--espace-2) var(--espace-4) var(--espace-4);
+        background: var(--couleur-fond);
+        border-bottom: 1px solid var(--couleur-bordure);
+        box-shadow: var(--ombre);
+    }
+
+    .js .nav-principale__liste:not(.est-ouvert) {
+        display: none;
+    }
+
+    .js .nav-principale__liste a {
+        width: 100%;
+    }
+}
+
+/* ---------- Pied de page et vague UCA ---------- */
+.pied {
+    margin-top: var(--espace-7);
+    color: #ffffff;
+}
+
+.vague {
+    width: 100%;
+    height: clamp(2.5rem, 6vw, 5.5rem);
+    margin-bottom: -1px;
+}
+
+.vague__couche--claire {
+    fill: #c7e0e4;
+}
+
+.vague__couche--moyenne {
+    fill: #7db3bd;
+}
+
+.vague__couche--principale {
+    fill: var(--uca-bleu-canard);
+}
+
+.pied__fond {
+    background: linear-gradient(180deg, var(--uca-bleu-canard) 0%, #005f71 100%);
+    padding-block: var(--espace-5) var(--espace-6);
+}
+
+.pied__interieur {
+    display: grid;
+    gap: var(--espace-5);
+}
+
+@media (min-width: 64em) {
+    .pied__interieur {
+        grid-template-columns: auto 1fr auto;
+        align-items: start;
+    }
+}
+
+.pied__marques {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-4);
+}
+
+.pied__logo {
+    width: auto;
+    height: 4rem;
+}
+
+.pied__texte p {
+    margin-bottom: var(--espace-2);
+}
+
+.pied__info {
+    font-size: var(--taille-s);
+    opacity: 0.95;
+}
+
+.pied a {
+    color: #ffffff;
+}
+
+.pied__nav ul {
+    display: grid;
+    gap: var(--espace-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pied__nav li {
+    margin: 0;
+}
+
+.pied__nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    font-size: var(--taille-s);
+}
+
+.pied__nav a[aria-current="page"] {
+    font-weight: 700;
+}
