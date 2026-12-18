@@ -1,0 +1,1408 @@
+
+import { mouvementReduit, changerIcone, annoncer } from './ui.js';
+import { dessinerPanoramaProvisoire } from './panorama-placeholder.js';
+
+const DEG = Math.PI / 180;
+const FOV_MIN = 30;
+const FOV_MAX = 100;
+const FOV_DEFAUT = 75;
+const PITCH_MAX = 85 * DEG;
+const FOV_HD = 60;
+const VITESSE_CLAVIER = 50 * DEG / 1000;
+const PAS_CLAVIER = 3 * DEG;
+const VITESSE_ROTATION_AUTO = 4 * DEG / 1000;
+const SEGMENTS_LONGITUDE = 64;
+const SEGMENTS_LATITUDE = 32;
+
+const VERTEX_SHADER = `
+attribute vec3 aPosition;
+attribute vec2 aUv;
+uniform mat4 uMatrice;
+varying vec2 vUv;
+void main() {
+    vUv = aUv;
+    gl_Position = uMatrice * vec4(aPosition, 1.0);
+}`;
+
+const FRAGMENT_SHADER = `
+precision mediump float;
+uniform sampler2D uTexture;
+varying vec2 vUv;
+void main() {
+    gl_FragColor = texture2D(uTexture, vUv);
+}`;
+
+const limiter = (valeur, min, max) => Math.min(max, Math.max(min, valeur));
+
+export const normaliserAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+const ecartAngle = (vers, depuis) => normaliserAngle(vers - depuis);
+
+const estPuissanceDeDeux = (n) => n > 0 && (n & (n - 1)) === 0;
+
+const puissanceDeDeuxInferieure = (n) => 2 ** Math.floor(Math.log2(Math.max(1, n)));
+
+function multiplier(a, b) {
+    const resultat = new Float32Array(16);
+    for (let colonne = 0; colonne < 4; colonne += 1) {
+        for (let ligne = 0; ligne < 4; ligne += 1) {
+            let somme = 0;
+            for (let k = 0; k < 4; k += 1) {
+                somme += a[k * 4 + ligne] * b[colonne * 4 + k];
+            }
+            resultat[colonne * 4 + ligne] = somme;
+        }
+    }
+
+    return resultat;
+}
+
+function perspective(fovVertical, rapport, proche, lointain) {
+    const f = 1 / Math.tan(fovVertical / 2);
+    const inverse = 1 / (proche - lointain);
+
+    return new Float32Array([
+        f / rapport, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (lointain + proche) * inverse, -1,
+        0, 0, 2 * lointain * proche * inverse, 0,
+    ]);
+}
+
+function rotationY(angle) {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+
+    return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]);
+}
+
+function rotationX(angle) {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+
+    return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]);
+}
+
+function sphere(segmentsLongitude, segmentsLatitude) {
+    const positions = [];
+    const uvs = [];
+    for (let iy = 0; iy <= segmentsLatitude; iy += 1) {
+        const v = iy / segmentsLatitude;
+        const pitch = Math.PI / 2 - v * Math.PI;
+        for (let ix = 0; ix <= segmentsLongitude; ix += 1) {
+            const u = ix / segmentsLongitude;
+            const yaw = -Math.PI + u * 2 * Math.PI;
+            positions.push(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+            uvs.push(u, v);
+        }
+    }
+    const indices = [];
+    const largeur = segmentsLongitude + 1;
+    for (let iy = 0; iy < segmentsLatitude; iy += 1) {
+        for (let ix = 0; ix < segmentsLongitude; ix += 1) {
+            const a = iy * largeur + ix;
+            const b = a + largeur;
+            indices.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+    }
+
+    return {
+        positions: new Float32Array(positions),
+        uvs: new Float32Array(uvs),
+        indices: new Uint16Array(indices),
+    };
+}
+
+function compilerShader(gl, type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) {
+        const journal = gl.getShaderInfoLog(shader);
+        gl.deleteShader(shader);
+        throw new Error(`Shader invalide : ${journal}`);
+    }
+
+    return shader;
+}
+
+function creerProgramme(gl) {
+    const programme = gl.createProgram();
+    gl.attachShader(programme, compilerShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER));
+    gl.attachShader(programme, compilerShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+    gl.linkProgram(programme);
+    if (!gl.getProgramParameter(programme, gl.LINK_STATUS) && !gl.isContextLost()) {
+        throw new Error(`Programme WebGL invalide : ${gl.getProgramInfoLog(programme)}`);
+    }
+
+    return programme;
+}
+
+function chargerImage(url) {
+    return new Promise((resoudre, rejeter) => {
+        const image = new Image();
+        image.decoding = 'async';
+        image.onload = () => resoudre(image);
+        image.onerror = () => rejeter(new Error(`Image indisponible : ${url}`));
+        image.src = url;
+    }).then(async (image) => {
+        if (typeof image.decode === 'function') {
+            try {
+                await image.decode();
+            } catch {
+                // image déjà décodée ou décodage différé : sans conséquence
+            }
+        }
+
+        return image;
+    });
+}
+
+const economieDonnees = () => Boolean(navigator.connection && navigator.connection.saveData);
+
+/* -------------------------------------------------------------------------
+   Visionneuse
+   ------------------------------------------------------------------------- */
+
+export class Viewer360 {
+    /**
+     * @param {HTMLElement} cadre
+     * @param {object} [options]
+     * @param {string} [options.libelle]
+     * @param {string} [options.idAide]
+     * @param {(marqueur: object, evenement: Event) => void} [options.surMarqueur]
+     * @param {(vue: {yaw: number, pitch: number, fov: number}) => void} [options.surVue]
+     * @param {(actif: boolean) => void} [options.surPleinEcran]
+     * @param {boolean} [options.montrerUneFleche]
+     */
+    constructor(cadre, options = {}) {
+        this.cadre = cadre;
+        this.options = options;
+        this.repli = cadre.querySelector('[data-visionneuse-repli]');
+        this.yaw = 0;
+        this.pitch = 0;
+        this.fov = FOV_DEFAUT;
+        this.vueInitiale = { yaw: 0, pitch: 0, fov: FOV_DEFAUT };
+        this.marqueurs = [];
+        this.marqueursEnAttente = null;
+        this.brouillon = null;
+        this.source = null;
+        this.qualite = null;
+        this.chargementEnCours = 0;
+        this.chargementHd = null;
+        this.texture = null;
+        this.rafId = 0;
+        this.dernierInstant = 0;
+        this.vitesse = { yaw: 0, pitch: 0 };
+        this.transition = null;
+        this.touches = new Set();
+        this.toucheRapide = false;
+        this.pointeurs = new Map();
+        this.pincement = null;
+        this.rotationAuto = false;
+        this.gyro = null;
+        this.choix = null;
+        this.pleinEcranSimule = false;
+        this.visibleEcran = true;
+        this.boutons = {};
+        this.abandon = new AbortController();
+
+        this.toile = document.createElement('canvas');
+        this.toile.className = 'visionneuse__toile est-en-attente';
+        this.toile.tabIndex = 0;
+        this.toile.setAttribute('role', 'application');
+        if (options.idAide) {
+            this.toile.setAttribute('aria-describedby', options.idAide);
+        }
+        this.definirLibelle(options.libelle || '');
+
+        this.gl = this.creerContexte();
+        this.estWebGL = this.gl !== null;
+        if (!this.estWebGL) {
+            this.preparerRepli();
+
+            return;
+        }
+        try {
+            this.initialiserGL();
+        } catch (erreur) {
+            console.warn('[Visionneuse] WebGL indisponible :', erreur);
+            this.gl = null;
+            this.estWebGL = false;
+            this.preparerRepli();
+
+            return;
+        }
+
+        this.calque = document.createElement('div');
+        this.calque.className = 'marqueurs';
+        const commandes = cadre.querySelector('[data-commandes]');
+        cadre.insertBefore(this.toile, commandes);
+        cadre.insertBefore(this.calque, commandes);
+        this.ecouter();
+    }
+
+    creerContexte() {
+        const attributs = {
+            alpha: false,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            preserveDrawingBuffer: false,
+            powerPreference: 'low-power',
+        };
+        try {
+            return this.toile.getContext('webgl', attributs) || this.toile.getContext('experimental-webgl', attributs);
+        } catch {
+            return null;
+        }
+    }
+
+    initialiserGL() {
+        const gl = this.gl;
+        this.programme = creerProgramme(gl);
+        this.attributPosition = gl.getAttribLocation(this.programme, 'aPosition');
+        this.attributUv = gl.getAttribLocation(this.programme, 'aUv');
+        this.uniformeMatrice = gl.getUniformLocation(this.programme, 'uMatrice');
+        this.uniformeTexture = gl.getUniformLocation(this.programme, 'uTexture');
+
+        const geometrie = sphere(SEGMENTS_LONGITUDE, SEGMENTS_LATITUDE);
+        this.tamponPositions = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.tamponPositions);
+        gl.bufferData(gl.ARRAY_BUFFER, geometrie.positions, gl.STATIC_DRAW);
+        this.tamponUvs = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.tamponUvs);
+        gl.bufferData(gl.ARRAY_BUFFER, geometrie.uvs, gl.STATIC_DRAW);
+        this.tamponIndices = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.tamponIndices);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geometrie.indices, gl.STATIC_DRAW);
+        this.nombreIndices = geometrie.indices.length;
+
+        gl.disable(gl.CULL_FACE);
+        gl.disable(gl.DEPTH_TEST);
+        gl.clearColor(0.11, 0.13, 0.14, 1);
+        this.anisotropie = gl.getExtension('EXT_texture_filter_anisotropic')
+            || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+        this.tailleMaxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+        this.texture = null;
+    }
+
+    ecouter() {
+        const signal = this.abandon.signal;
+        const toile = this.toile;
+        toile.addEventListener('pointerdown', (e) => this.surPointeurBas(e), { signal });
+        toile.addEventListener('pointermove', (e) => this.surPointeurDeplace(e), { signal });
+        toile.addEventListener('pointerup', (e) => this.surPointeurHaut(e), { signal });
+        toile.addEventListener('pointercancel', (e) => this.surPointeurHaut(e, true), { signal });
+        toile.addEventListener('wheel', (e) => this.surMolette(e), { signal, passive: false });
+        toile.addEventListener('keydown', (e) => this.surToucheBas(e), { signal });
+        toile.addEventListener('keyup', (e) => this.surToucheHaut(e), { signal });
+        toile.addEventListener('blur', () => this.touches.clear(), { signal });
+        toile.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
+        toile.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault();
+            window.cancelAnimationFrame(this.rafId);
+            this.rafId = 0;
+            this.texture = null;
+        }, { signal });
+        toile.addEventListener('webglcontextrestored', () => {
+            this.initialiserGL();
+            this.rechargerTexture();
+        }, { signal });
+
+        this.cadre.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.choix) {
+                e.preventDefault();
+                this.annulerChoix();
+            } else if (e.key === 'Escape' && this.pleinEcranSimule) {
+                e.preventDefault();
+                this.quitterPleinEcran();
+            }
+        }, { signal });
+
+        const surChangementPleinEcran = () => this.apresChangementPleinEcran();
+        document.addEventListener('fullscreenchange', surChangementPleinEcran, { signal });
+        document.addEventListener('webkitfullscreenchange', surChangementPleinEcran, { signal });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                this.demanderRendu();
+            } else {
+                this.touches.clear();
+            }
+        }, { signal });
+
+        if ('ResizeObserver' in window) {
+            this.observateurTaille = new ResizeObserver(() => this.demanderRendu());
+            this.observateurTaille.observe(this.cadre);
+        } else {
+            window.addEventListener('resize', () => this.demanderRendu(), { signal });
+        }
+        if ('IntersectionObserver' in window) {
+            this.observateurVisibilite = new IntersectionObserver((entrees) => {
+                this.visibleEcran = entrees.some((entree) => entree.isIntersecting);
+                if (this.visibleEcran) {
+                    this.demanderRendu();
+                }
+            });
+            this.observateurVisibilite.observe(this.cadre);
+        }
+        window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
+            if (e.matches) {
+                this.definirRotationAuto(false);
+            }
+            this.mettreAJourCommandes();
+        }, { signal });
+    }
+
+    /* ---------- Accessibilité ---------- */
+
+    definirLibelle(nom) {
+        const libelle = nom
+            ? `Vue à 360° : ${nom}. Flèches pour regarder autour, plus et moins pour zoomer, zéro pour recentrer.`
+            : 'Vue à 360°. Flèches pour regarder autour, plus et moins pour zoomer, zéro pour recentrer.';
+        this.toile.setAttribute('aria-label', libelle);
+    }
+
+
+    /**
+     * @param {{url?: string|null, urlMobile?: string|null, nom?: string, departement?: string, niveau?: string,
+     *          vue?: {yaw?: number, pitch?: number, fov?: number}, marqueurs?: object[]}} lieu
+     * @returns {Promise<void>}
+     */
+    async charger({ url = null, urlMobile = null, nom = '', departement = 'commun', niveau = '', vue = null, marqueurs = null } = {}) {
+        const numero = ++this.chargementEnCours;
+        this.source = { url, urlMobile, nom, departement, niveau };
+        this.chargementHd = null;
+        this.definirLibelle(nom);
+        this.desactiverChoix();
+        this.definirBrouillon(null);
+        const vueCible = {
+            yaw: vue && Number.isFinite(vue.yaw) ? vue.yaw : 0,
+            pitch: vue && Number.isFinite(vue.pitch) ? vue.pitch : 0,
+            fov: vue && Number.isFinite(vue.fov) ? vue.fov : FOV_DEFAUT,
+        };
+
+        if (!this.estWebGL) {
+            this.vueInitiale = vueCible;
+            this.chargerRepli(this.source);
+
+            return;
+        }
+
+        this.marqueursEnAttente = marqueurs;
+        this.afficherChargement(true);
+        let texture = null;
+        let qualite = 'provisoire';
+        const premiere = urlMobile || url;
+        if (premiere) {
+            try {
+                const image = await chargerImage(premiere);
+                if (numero !== this.chargementEnCours) {
+                    return;
+                }
+                texture = image;
+                qualite = premiere === url ? 'hd' : 'mobile';
+            } catch (erreur) {
+                console.warn('[Visionneuse]', erreur.message);
+            }
+        }
+        if (numero !== this.chargementEnCours) {
+            return;
+        }
+        if (texture === null) {
+            texture = dessinerPanoramaProvisoire({ nom, departement, niveau });
+        }
+
+        this.definirTexture(texture, qualite);
+        this.afficherProvisoire(qualite === 'provisoire', premiere !== null && qualite === 'provisoire');
+        this.afficherChargement(false);
+        this.transition = null;
+        this.vitesse = { yaw: 0, pitch: 0 };
+        const vueDepart = this.options.montrerUneFleche ? this.vueAvecUneFleche(vueCible, this.marqueursEnAttente) : vueCible;
+        this.vueInitiale = { ...vueDepart };
+        this.appliquerVue(vueDepart);
+        if (this.gyro) {
+            this.gyro.decalage = null; // recalé sur l'orientation d'arrivée au prochain relevé du capteur
+        }
+        if (this.marqueursEnAttente) {
+            this.definirMarqueurs(this.marqueursEnAttente);
+            this.marqueursEnAttente = null;
+        }
+        this.toile.classList.remove('est-en-attente');
+        if (this.repli) {
+            this.repli.hidden = true;
+        }
+        this.demanderRendu();
+        this.verifierQualite();
+    }
+
+    verifierQualite() {
+        const source = this.source;
+        if (!this.estWebGL || !source || this.qualite !== 'mobile' || !source.url || source.url === source.urlMobile) {
+            return;
+        }
+        if (this.chargementHd || this.tailleMaxTexture < 4096 || economieDonnees()) {
+            return;
+        }
+        if (this.fov > FOV_HD && !this.estPleinEcran()) {
+            return;
+        }
+        const numero = this.chargementEnCours;
+        this.chargementHd = chargerImage(source.url)
+            .then((image) => {
+                if (numero === this.chargementEnCours) {
+                    this.definirTexture(image, 'hd');
+                    this.demanderRendu();
+                }
+            })
+            .catch((erreur) => console.warn('[Visionneuse]', erreur.message));
+    }
+
+    definirTexture(source, qualite) {
+        const gl = this.gl;
+        if (!gl || gl.isContextLost()) {
+            return;
+        }
+        const largeurSource = source.naturalWidth || source.width;
+        const hauteurSource = source.naturalHeight || source.height;
+        let image = source;
+        const largeurMax = Math.min(this.tailleMaxTexture, 4096);
+        if (!estPuissanceDeDeux(largeurSource) || !estPuissanceDeDeux(hauteurSource) || largeurSource > largeurMax) {
+            const largeur = Math.min(largeurMax, puissanceDeDeuxInferieure(largeurSource));
+            const hauteur = Math.max(1, Math.min(largeurMax, puissanceDeDeuxInferieure(hauteurSource), largeur / 2));
+            const toile = document.createElement('canvas');
+            toile.width = largeur;
+            toile.height = hauteur;
+            toile.getContext('2d').drawImage(source, 0, 0, largeur, hauteur);
+            image = toile;
+        }
+
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        if (this.anisotropie) {
+            const maximum = gl.getParameter(this.anisotropie.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1;
+            gl.texParameterf(gl.TEXTURE_2D, this.anisotropie.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, maximum));
+        }
+        if (this.texture) {
+            gl.deleteTexture(this.texture);
+        }
+        this.texture = texture;
+        this.qualite = qualite;
+    }
+
+    rechargerTexture() {
+        if (!this.source) {
+            return;
+        }
+        const { url, urlMobile, nom, departement, niveau } = this.source;
+        const adresse = this.qualite === 'hd' ? url : (urlMobile || url);
+        const restaurer = (image, qualite) => {
+            this.definirTexture(image, qualite);
+            this.demanderRendu();
+        };
+        if (this.qualite === 'provisoire' || !adresse) {
+            restaurer(dessinerPanoramaProvisoire({ nom, departement, niveau }), 'provisoire');
+
+            return;
+        }
+        chargerImage(adresse)
+            .then((image) => restaurer(image, adresse === url ? 'hd' : 'mobile'))
+            .catch(() => restaurer(dessinerPanoramaProvisoire({ nom, departement, niveau }), 'provisoire'));
+    }
+
+    afficherChargement(actif) {
+        if (actif && !this.indicateurChargement) {
+            const indicateur = document.createElement('p');
+            indicateur.className = 'visionneuse__chargement';
+            indicateur.setAttribute('aria-hidden', 'true');
+            indicateur.textContent = 'Chargement de la vue à 360°…';
+            this.indicateurChargement = indicateur;
+            this.minuterieChargement = window.setTimeout(() => this.cadre.append(indicateur), 250);
+        } else if (!actif && this.indicateurChargement) {
+            window.clearTimeout(this.minuterieChargement);
+            this.indicateurChargement.remove();
+            this.indicateurChargement = null;
+        }
+    }
+
+    afficherProvisoire(actif, enErreur = false) {
+        if (!this.etiquetteProvisoire) {
+            this.etiquetteProvisoire = document.createElement('p');
+            this.etiquetteProvisoire.className = 'visionneuse__provisoire';
+            this.cadre.append(this.etiquetteProvisoire);
+        }
+        this.etiquetteProvisoire.textContent = enErreur
+            ? 'Photo 360° indisponible : vue provisoire'
+            : 'Vue provisoire : photo 360° à venir';
+        this.etiquetteProvisoire.hidden = !actif;
+    }
+
+    preparerRepli() {
+        if (!this.repli) {
+            return;
+        }
+        this.repli.classList.add('est-defilant');
+        this.repli.tabIndex = 0;
+        this.repli.setAttribute('role', 'region');
+        this.repli.setAttribute('aria-label', 'Photo panoramique : fais-la défiler horizontalement (flèches gauche et droite)');
+        const signal = this.abandon.signal;
+        let glisse = null;
+        this.repli.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button === 0) {
+                glisse = { x: e.clientX, defilement: this.repli.scrollLeft };
+                this.repli.setPointerCapture(e.pointerId);
+            }
+        }, { signal });
+        this.repli.addEventListener('pointermove', (e) => {
+            if (glisse) {
+                this.repli.scrollLeft = glisse.defilement - (e.clientX - glisse.x);
+            }
+        }, { signal });
+        const fin = () => {
+            glisse = null;
+        };
+        this.repli.addEventListener('pointerup', fin, { signal });
+        this.repli.addEventListener('pointercancel', fin, { signal });
+        const image = this.repli.querySelector('img');
+        if (image) {
+            const centrer = () => {
+                this.repli.scrollLeft = (this.repli.scrollWidth - this.repli.clientWidth) / 2;
+            };
+            if (image.complete) {
+                centrer();
+            } else {
+                image.addEventListener('load', centrer, { once: true, signal });
+            }
+        }
+    }
+
+    chargerRepli({ url, urlMobile, nom }) {
+        if (!this.repli) {
+            return;
+        }
+        this.repli.replaceChildren();
+        const adresse = urlMobile || url;
+        if (adresse) {
+            const image = document.createElement('img');
+            image.className = 'visionneuse__image';
+            image.width = 2048;
+            image.height = 1024;
+            image.decoding = 'async';
+            image.alt = `Photo panoramique : ${nom}`;
+            image.addEventListener('load', () => {
+                this.repli.scrollLeft = (this.repli.scrollWidth - this.repli.clientWidth) / 2;
+            }, { once: true });
+            image.src = adresse;
+            this.repli.append(image);
+        } else {
+            const bloc = document.createElement('div');
+            bloc.className = 'visionneuse__a-venir';
+            const texte = document.createElement('p');
+            const fort = document.createElement('strong');
+            fort.textContent = 'Photo 360° bientôt disponible';
+            texte.append(fort, document.createElement('br'), document.createTextNode('Les prises de vue sont en cours. La description ci-dessous présente le lieu.'));
+            bloc.append(texte);
+            this.repli.append(bloc);
+        }
+    }
+
+    /**
+     * @param {Array<{id: string, type: 'lien'|'info', yaw: number, pitch: number, libelle: string,
+     *                etiquette?: string, classes?: string[], donnees?: any}>} liste
+     */
+    definirMarqueurs(liste) {
+        if (!this.estWebGL) {
+            return;
+        }
+        this.calque.replaceChildren();
+        const rang = (m) => (m.type === 'lien' ? 0 : 1);
+        const tries = [...liste].sort((a, b) => rang(a) - rang(b) || normaliserAngle(a.yaw) - normaliserAngle(b.yaw));
+        this.marqueurs = tries.map((marqueur) => {
+            const bouton = document.createElement('button');
+            bouton.type = 'button';
+            bouton.className = ['marqueur', `marqueur--${marqueur.type}`, ...(marqueur.classes || [])].join(' ');
+            bouton.setAttribute('aria-label', marqueur.libelle);
+            if (marqueur.etiquette) {
+                const etiquette = document.createElement('span');
+                etiquette.className = 'marqueur__etiquette';
+                etiquette.setAttribute('aria-hidden', 'true');
+                etiquette.textContent = marqueur.etiquette;
+                bouton.append(etiquette);
+            }
+            bouton.addEventListener('click', (evenement) => {
+                if (typeof this.options.surMarqueur === 'function') {
+                    this.options.surMarqueur(marqueur, evenement);
+                }
+            });
+            bouton.addEventListener('focus', () => {
+                if (bouton.matches(':focus-visible')) {
+                    this.amenerDansLeChamp(marqueur);
+                }
+            });
+            this.calque.append(bouton);
+
+            return { donnees: marqueur, element: bouton };
+        });
+        if (this.brouillon) {
+            this.calque.append(this.brouillon.element);
+        }
+        this.demanderRendu();
+    }
+
+    definirBrouillon(position, libelle = 'Point placé ici') {
+        if (this.brouillon) {
+            this.brouillon.element.remove();
+            this.brouillon = null;
+        }
+        if (!position || !this.estWebGL) {
+            return;
+        }
+        const element = document.createElement('span');
+        element.className = 'marqueur marqueur--info marqueur--brouillon';
+        element.setAttribute('aria-hidden', 'true');
+        const etiquette = document.createElement('span');
+        etiquette.className = 'marqueur__etiquette';
+        etiquette.textContent = libelle;
+        element.append(etiquette);
+        this.calque.append(element);
+        this.brouillon = { donnees: { yaw: position.yaw, pitch: position.pitch }, element };
+        this.demanderRendu();
+    }
+
+    /**
+     * @param {{yaw: number, pitch: number, fov: number}} vue
+     * @param {Array<{type: string, yaw: number}>|null} marqueurs
+     * @returns {{yaw: number, pitch: number, fov: number}}
+     */
+    vueAvecUneFleche(vue, marqueurs) {
+        const largeur = this.toile.clientWidth;
+        const hauteur = this.toile.clientHeight;
+        const fleches = (marqueurs || []).filter((m) => m.type === 'lien' && Number.isFinite(m.yaw));
+        if (fleches.length === 0 || largeur === 0 || hauteur === 0) {
+            return vue;
+        }
+        const demiChamp = Math.atan(Math.tan((limiter(vue.fov, FOV_MIN, FOV_MAX) * DEG) / 2) * (largeur / hauteur));
+        const limite = demiChamp * 0.45;
+        let plusProche = null;
+        for (const fleche of fleches) {
+            const ecart = ecartAngle(fleche.yaw, vue.yaw);
+            if (Math.abs(ecart) <= limite) {
+                return vue;
+            }
+            if (plusProche === null || Math.abs(ecart) < Math.abs(plusProche)) {
+                plusProche = ecart;
+            }
+        }
+
+        return { ...vue, yaw: normaliserAngle(vue.yaw + plusProche - Math.sign(plusProche) * limite) };
+    }
+
+    amenerDansLeChamp(marqueur) {
+        const ecran = this.projeter(marqueur.yaw, marqueur.pitch);
+        const largeur = this.toile.clientWidth;
+        const hauteur = this.toile.clientHeight;
+        const centre = ecran && ecran.x > largeur * 0.15 && ecran.x < largeur * 0.85 && ecran.y > hauteur * 0.15 && ecran.y < hauteur * 0.85;
+        if (!centre) {
+            this.regarder(marqueur.yaw, limiter(marqueur.pitch, -0.6, 0.6), { duree: 450 });
+        }
+    }
+
+    projeter(yaw, pitch) {
+        const dx = Math.sin(yaw) * Math.cos(pitch);
+        const dy = Math.sin(pitch);
+        const dz = -Math.cos(yaw) * Math.cos(pitch);
+        const cy = Math.cos(this.yaw);
+        const sy = Math.sin(this.yaw);
+        const x1 = cy * dx + sy * dz;
+        const z1 = -sy * dx + cy * dz;
+        const cp = Math.cos(-this.pitch);
+        const sp = Math.sin(-this.pitch);
+        const y2 = cp * dy - sp * z1;
+        const z2 = sp * dy + cp * z1;
+        if (z2 > -0.02) {
+            return null;
+        }
+        const largeur = this.toile.clientWidth;
+        const hauteur = this.toile.clientHeight;
+        const k = (hauteur / 2) / Math.tan((this.fov * DEG) / 2);
+
+        return { x: largeur / 2 + (x1 / -z2) * k, y: hauteur / 2 - (y2 / -z2) * k };
+    }
+
+    depuisEcran(x, y) {
+        const largeur = this.toile.clientWidth;
+        const hauteur = this.toile.clientHeight;
+        const k = (hauteur / 2) / Math.tan((this.fov * DEG) / 2);
+        const x2 = (x - largeur / 2) / k;
+        const y2 = -(y - hauteur / 2) / k;
+        const z2 = -1;
+        const cp = Math.cos(this.pitch);
+        const sp = Math.sin(this.pitch);
+        const y1 = cp * y2 - sp * z2;
+        const z1 = sp * y2 + cp * z2;
+        const cy = Math.cos(this.yaw);
+        const sy = Math.sin(this.yaw);
+        const dx = cy * x2 - sy * z1;
+        const dz = sy * x2 + cy * z1;
+
+        return { yaw: Math.atan2(dx, -dz), pitch: Math.atan2(y1, Math.hypot(dx, dz)) };
+    }
+
+    placerMarqueurs() {
+        const largeur = this.toile.clientWidth;
+        const hauteur = this.toile.clientHeight;
+        const marge = 48;
+        const liste = this.brouillon ? [...this.marqueurs, this.brouillon] : this.marqueurs;
+        for (const marqueur of liste) {
+            const ecran = this.projeter(marqueur.donnees.yaw, marqueur.donnees.pitch);
+            const visible = ecran !== null && ecran.x > -marge && ecran.x < largeur + marge && ecran.y > -marge && ecran.y < hauteur + marge;
+            if (visible) {
+                marqueur.element.style.transform = `translate3d(${ecran.x.toFixed(1)}px, ${ecran.y.toFixed(1)}px, 0)`;
+            }
+            marqueur.element.classList.toggle('est-hors-champ', !visible);
+        }
+    }
+
+    appliquerVue({ yaw = this.yaw, pitch = this.pitch, fov = this.fov }) {
+        this.yaw = normaliserAngle(yaw);
+        this.pitch = limiter(pitch, -PITCH_MAX, PITCH_MAX);
+        this.fov = limiter(fov, FOV_MIN, FOV_MAX);
+    }
+
+    regarder(yaw, pitch, { fov = this.fov, duree = 500 } = {}) {
+        const cible = {
+            yaw: this.yaw + ecartAngle(yaw, this.yaw),
+            pitch: limiter(pitch, -PITCH_MAX, PITCH_MAX),
+            fov: limiter(fov, FOV_MIN, FOV_MAX),
+        };
+        if (this.gyro) {
+            if (this.gyro.decalage !== null) {
+                this.gyro.decalage += ecartAngle(cible.yaw, this.yaw);
+            }
+            this.transition = null;
+            this.appliquerVue({ yaw: cible.yaw, fov: cible.fov });
+            this.demanderRendu();
+
+            return;
+        }
+        if (mouvementReduit() || duree <= 0) {
+            this.transition = null;
+            this.appliquerVue(cible);
+        } else {
+            this.transition = { depart: { yaw: this.yaw, pitch: this.pitch, fov: this.fov }, cible, debut: performance.now(), duree };
+        }
+        this.demanderRendu();
+    }
+
+    zoomer(delta) {
+        const fov = limiter(this.fov + delta, FOV_MIN, FOV_MAX);
+        if (fov === this.fov) {
+            annoncer(delta < 0 ? 'Zoom maximal atteint.' : 'Zoom minimal atteint.');
+
+            return;
+        }
+        this.regarder(this.yaw, this.pitch, { fov, duree: 220 });
+    }
+
+    recentrer() {
+        this.regarder(this.vueInitiale.yaw, this.vueInitiale.pitch, { fov: this.vueInitiale.fov, duree: 600 });
+    }
+
+    tourner(deltaYaw, deltaPitch) {
+        if (this.gyro) {
+            if (this.gyro.decalage !== null) {
+                this.gyro.decalage += deltaYaw;
+            }
+            this.appliquerVue({ yaw: this.yaw + deltaYaw });
+        } else {
+            this.appliquerVue({ yaw: this.yaw + deltaYaw, pitch: this.pitch + deltaPitch });
+        }
+    }
+
+    interrompreAnimations() {
+        this.transition = null;
+        this.vitesse = { yaw: 0, pitch: 0 };
+        if (this.rotationAuto) {
+            this.definirRotationAuto(false);
+        }
+    }
+
+    get vue() {
+        return { yaw: this.yaw, pitch: this.pitch, fov: this.fov };
+    }
+
+
+    demanderRendu() {
+        if (this.estWebGL && !this.rafId) {
+            this.rafId = window.requestAnimationFrame((instant) => this.boucle(instant));
+        }
+    }
+
+    boucle(instant) {
+        this.rafId = 0;
+        const dt = this.dernierInstant ? Math.min(64, instant - this.dernierInstant) : 16;
+        this.dernierInstant = instant;
+        const enMouvement = this.animer(dt, instant);
+        this.dessiner();
+        this.placerMarqueurs();
+        if (typeof this.options.surVue === 'function') {
+            this.options.surVue(this.vue);
+        }
+        if (enMouvement && this.visibleEcran && document.visibilityState === 'visible') {
+            this.demanderRendu();
+        } else {
+            this.dernierInstant = 0;
+        }
+    }
+
+    animer(dt, instant) {
+        let enMouvement = false;
+        if (this.transition) {
+            const t = limiter((instant - this.transition.debut) / this.transition.duree, 0, 1);
+            const lisse = 1 - (1 - t) ** 3;
+            const { depart, cible } = this.transition;
+            this.appliquerVue({
+                yaw: depart.yaw + (cible.yaw - depart.yaw) * lisse,
+                pitch: depart.pitch + (cible.pitch - depart.pitch) * lisse,
+                fov: depart.fov + (cible.fov - depart.fov) * lisse,
+            });
+            if (t >= 1) {
+                this.transition = null;
+                this.verifierQualite();
+            }
+            enMouvement = true;
+        }
+        if (this.touches.size > 0) {
+            const pas = VITESSE_CLAVIER * dt * (this.toucheRapide ? 3 : 1);
+            const horizontal = (this.touches.has('ArrowRight') ? 1 : 0) - (this.touches.has('ArrowLeft') ? 1 : 0);
+            const vertical = (this.touches.has('ArrowUp') ? 1 : 0) - (this.touches.has('ArrowDown') ? 1 : 0);
+            this.tourner(horizontal * pas, vertical * pas);
+            enMouvement = true;
+        }
+        if (this.vitesse.yaw !== 0 || this.vitesse.pitch !== 0) {
+            this.tourner(this.vitesse.yaw * dt, this.vitesse.pitch * dt);
+            const amortissement = 0.94 ** (dt / 16);
+            this.vitesse.yaw *= amortissement;
+            this.vitesse.pitch *= amortissement;
+            if (Math.abs(this.vitesse.yaw) < 0.00002 && Math.abs(this.vitesse.pitch) < 0.00002) {
+                this.vitesse = { yaw: 0, pitch: 0 };
+            }
+            enMouvement = true;
+        }
+        if (this.rotationAuto && this.pointeurs.size === 0 && !this.choix && !this.gyro) {
+            this.tourner(VITESSE_ROTATION_AUTO * dt, 0);
+            enMouvement = true;
+        }
+
+        return enMouvement;
+    }
+
+    ajusterTaille() {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const largeur = Math.max(1, Math.round(this.toile.clientWidth * ratio));
+        const hauteur = Math.max(1, Math.round(this.toile.clientHeight * ratio));
+        if (this.toile.width !== largeur || this.toile.height !== hauteur) {
+            this.toile.width = largeur;
+            this.toile.height = hauteur;
+        }
+    }
+
+    dessiner() {
+        const gl = this.gl;
+        if (!gl || gl.isContextLost()) {
+            return;
+        }
+        this.ajusterTaille();
+        gl.viewport(0, 0, this.toile.width, this.toile.height);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        if (!this.texture) {
+            return;
+        }
+        gl.useProgram(this.programme);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.tamponPositions);
+        gl.enableVertexAttribArray(this.attributPosition);
+        gl.vertexAttribPointer(this.attributPosition, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.tamponUvs);
+        gl.enableVertexAttribArray(this.attributUv);
+        gl.vertexAttribPointer(this.attributUv, 2, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.tamponIndices);
+
+        const rapport = this.toile.width / this.toile.height;
+        const vue = multiplier(rotationX(-this.pitch), rotationY(this.yaw));
+        const matrice = multiplier(perspective(this.fov * DEG, rapport, 0.1, 10), vue);
+        gl.uniformMatrix4fv(this.uniformeMatrice, false, matrice);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.texture);
+        gl.uniform1i(this.uniformeTexture, 0);
+        gl.drawElements(gl.TRIANGLES, this.nombreIndices, gl.UNSIGNED_SHORT, 0);
+    }
+
+
+    surPointeurBas(evenement) {
+        if (evenement.pointerType === 'mouse' && evenement.button !== 0) {
+            return;
+        }
+        this.toile.setPointerCapture(evenement.pointerId);
+        const maintenant = performance.now();
+        this.pointeurs.set(evenement.pointerId, {
+            x: evenement.clientX,
+            y: evenement.clientY,
+            x0: evenement.clientX,
+            y0: evenement.clientY,
+            instant: maintenant,
+        });
+        this.interrompreAnimations();
+        if (this.pointeurs.size === 2) {
+            this.pincement = { distance: this.distancePointeurs(), fov: this.fov };
+        }
+        if (document.activeElement !== this.toile) {
+            this.toile.focus({ preventScroll: true });
+        }
+    }
+
+    distancePointeurs() {
+        const [a, b] = [...this.pointeurs.values()];
+
+        return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    }
+
+    surPointeurDeplace(evenement) {
+        const pointeur = this.pointeurs.get(evenement.pointerId);
+        if (!pointeur) {
+            return;
+        }
+        if (this.pointeurs.size === 1) {
+            const dx = evenement.clientX - pointeur.x;
+            const dy = evenement.clientY - pointeur.y;
+            const radiansParPixel = (this.fov * DEG) / Math.max(1, this.toile.clientHeight);
+            const deltaYaw = -dx * radiansParPixel;
+            const deltaPitch = dy * radiansParPixel;
+            this.tourner(deltaYaw, deltaPitch);
+            const maintenant = performance.now();
+            const dt = Math.max(1, maintenant - pointeur.instant);
+            this.vitesseGlisse = {
+                yaw: 0.8 * (deltaYaw / dt) + 0.2 * (this.vitesseGlisse ? this.vitesseGlisse.yaw : 0),
+                pitch: 0.8 * (deltaPitch / dt) + 0.2 * (this.vitesseGlisse ? this.vitesseGlisse.pitch : 0),
+            };
+            pointeur.instant = maintenant;
+        }
+        pointeur.x = evenement.clientX;
+        pointeur.y = evenement.clientY;
+        if (this.pointeurs.size === 2 && this.pincement && this.pincement.distance > 0) {
+            this.appliquerVue({ fov: this.pincement.fov * (this.pincement.distance / Math.max(1, this.distancePointeurs())) });
+        }
+        this.demanderRendu();
+    }
+
+    surPointeurHaut(evenement, annule = false) {
+        const pointeur = this.pointeurs.get(evenement.pointerId);
+        this.pointeurs.delete(evenement.pointerId);
+        if (this.pointeurs.size < 2) {
+            this.pincement = null;
+        }
+        if (!pointeur || annule) {
+            return;
+        }
+        const deplacement = Math.hypot(evenement.clientX - pointeur.x0, evenement.clientY - pointeur.y0);
+        if (this.choix && this.pointeurs.size === 0 && deplacement < 6) {
+            const rect = this.toile.getBoundingClientRect();
+            this.choisir(this.depuisEcran(evenement.clientX - rect.left, evenement.clientY - rect.top));
+
+            return;
+        }
+        // Inertie après un glissé rapide (jamais si l'utilisateur limite les animations).
+        const recent = performance.now() - pointeur.instant < 60;
+        if (this.pointeurs.size === 0 && recent && this.vitesseGlisse && !mouvementReduit() && deplacement > 6) {
+            this.vitesse = {
+                yaw: limiter(this.vitesseGlisse.yaw, -0.006, 0.006),
+                pitch: this.gyro ? 0 : limiter(this.vitesseGlisse.pitch, -0.004, 0.004),
+            };
+            this.demanderRendu();
+        }
+        this.vitesseGlisse = null;
+        this.verifierQualite();
+    }
+
+    surMolette(evenement) {
+        // La molette fait défiler la page, sauf si la vue a le focus, est en plein écran ou avec Ctrl.
+        const actif = evenement.ctrlKey || this.estPleinEcran() || document.activeElement === this.toile;
+        if (!actif) {
+            this.afficherIndice('Pour zoomer : clique d’abord dans la vue, ou maintiens Ctrl avec la molette.');
+
+            return;
+        }
+        evenement.preventDefault();
+        this.interrompreAnimations();
+        const delta = evenement.deltaMode === 1 ? evenement.deltaY * 16 : evenement.deltaY;
+        this.appliquerVue({ fov: this.fov * Math.exp(delta * 0.0012) });
+        this.demanderRendu();
+        window.clearTimeout(this.minuterieHd);
+        this.minuterieHd = window.setTimeout(() => this.verifierQualite(), 250);
+    }
+
+    afficherIndice(texte) {
+        if (this.indice) {
+            return;
+        }
+        this.indice = document.createElement('p');
+        this.indice.className = 'visionneuse__consigne';
+        this.indice.setAttribute('aria-hidden', 'true');
+        this.indice.textContent = texte;
+        this.cadre.append(this.indice);
+        window.setTimeout(() => {
+            this.indice.remove();
+            this.indice = null;
+        }, 1800);
+    }
+
+    surToucheBas(evenement) {
+        if (evenement.target !== this.toile || evenement.altKey || evenement.metaKey) {
+            return;
+        }
+        const touche = evenement.key;
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(touche)) {
+            evenement.preventDefault();
+            this.transition = null;
+            this.vitesse = { yaw: 0, pitch: 0 };
+            if (this.rotationAuto) {
+                this.definirRotationAuto(false);
+            }
+            this.toucheRapide = evenement.shiftKey;
+            if (!evenement.repeat) {
+                const pas = PAS_CLAVIER * (evenement.shiftKey ? 3 : 1);
+                const horizontal = touche === 'ArrowRight' ? 1 : touche === 'ArrowLeft' ? -1 : 0;
+                const vertical = touche === 'ArrowUp' ? 1 : touche === 'ArrowDown' ? -1 : 0;
+                this.tourner(horizontal * pas, vertical * pas);
+            }
+            this.touches.add(touche);
+            this.demanderRendu();
+        } else if (touche === '+' || touche === '=' || touche === 'Add') {
+            evenement.preventDefault();
+            this.zoomer(-10);
+        } else if (touche === '-' || touche === '_' || touche === 'Subtract') {
+            evenement.preventDefault();
+            this.zoomer(10);
+        } else if (touche === '0' || touche === 'Home') {
+            evenement.preventDefault();
+            this.recentrer();
+        } else if ((touche === 'Enter' || touche === ' ') && this.choix) {
+            evenement.preventDefault();
+            this.choisir({ yaw: this.yaw, pitch: this.pitch });
+        }
+    }
+
+    surToucheHaut(evenement) {
+        this.touches.delete(evenement.key);
+        if (this.touches.size === 0) {
+            this.verifierQualite();
+        }
+    }
+
+    definirRotationAuto(actif) {
+        this.rotationAuto = Boolean(actif) && !mouvementReduit();
+        if (this.boutons.rotation) {
+            this.boutons.rotation.setAttribute('aria-pressed', String(this.rotationAuto));
+        }
+        if (this.rotationAuto) {
+            this.demanderRendu();
+        }
+    }
+
+
+    estPleinEcran() {
+        return this.pleinEcranSimule
+            || document.fullscreenElement === this.cadre
+            || document.webkitFullscreenElement === this.cadre;
+    }
+
+    async basculerPleinEcran() {
+        if (this.estPleinEcran()) {
+            await this.quitterPleinEcran();
+
+            return;
+        }
+        const demande = this.cadre.requestFullscreen || this.cadre.webkitRequestFullscreen;
+        if (demande) {
+            try {
+                await demande.call(this.cadre, { navigationUI: 'hide' });
+
+                return;
+            } catch {
+            }
+        }
+        this.pleinEcranSimule = true;
+        this.cadre.classList.add('est-plein-ecran');
+        document.documentElement.classList.add('a-plein-ecran');
+        this.apresChangementPleinEcran();
+    }
+
+    async quitterPleinEcran() {
+        if (this.pleinEcranSimule) {
+            this.pleinEcranSimule = false;
+            this.cadre.classList.remove('est-plein-ecran');
+            document.documentElement.classList.remove('a-plein-ecran');
+            this.apresChangementPleinEcran();
+
+            return;
+        }
+        const sortie = document.exitFullscreen || document.webkitExitFullscreen;
+        if (sortie && (document.fullscreenElement || document.webkitFullscreenElement)) {
+            try {
+                await sortie.call(document);
+            } catch {
+            }
+        }
+    }
+
+    apresChangementPleinEcran() {
+        const actif = this.estPleinEcran();
+        const bouton = this.boutons.pleinEcran;
+        if (bouton) {
+            bouton.setAttribute('aria-pressed', String(actif));
+            const libelle = actif ? 'Quitter le plein écran' : 'Plein écran';
+            const texte = bouton.querySelector('.visuellement-cache');
+            if (texte) {
+                texte.textContent = libelle;
+            }
+            bouton.title = libelle;
+            changerIcone(bouton, actif ? 'quitter-plein-ecran' : 'plein-ecran');
+        }
+        if (actif) {
+            this.toile.focus({ preventScroll: true });
+        }
+        if (typeof this.options.surPleinEcran === 'function') {
+            this.options.surPleinEcran(actif);
+        }
+        this.demanderRendu();
+        this.verifierQualite();
+    }
+
+
+    static gyroscopePossible() {
+        return 'DeviceOrientationEvent' in window && window.matchMedia('(pointer: coarse)').matches;
+    }
+
+    async activerGyroscope() {
+        if (!Viewer360.gyroscopePossible()) {
+            throw new Error('Gyroscope non disponible sur cet appareil.');
+        }
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const reponse = await DeviceOrientationEvent.requestPermission();
+            if (reponse !== 'granted') {
+                throw new Error('Accès aux capteurs de mouvement refusé.');
+            }
+        }
+        this.interrompreAnimations();
+
+        return new Promise((resoudre, rejeter) => {
+            const gyro = { decalage: null, recu: false };
+            gyro.ecouteur = (evenement) => {
+                if (evenement.alpha === null || evenement.beta === null || evenement.gamma === null) {
+                    return;
+                }
+                if (!gyro.recu) {
+                    gyro.recu = true;
+                    window.clearTimeout(gyro.minuterie);
+                    resoudre();
+                }
+                this.surOrientation(evenement);
+            };
+            gyro.minuterie = window.setTimeout(() => {
+                if (!gyro.recu) {
+                    this.desactiverGyroscope();
+                    rejeter(new Error('Aucun capteur de mouvement détecté.'));
+                }
+            }, 1500);
+            this.gyro = gyro;
+            window.addEventListener('deviceorientation', gyro.ecouteur);
+        });
+    }
+
+    desactiverGyroscope() {
+        if (!this.gyro) {
+            return;
+        }
+        window.removeEventListener('deviceorientation', this.gyro.ecouteur);
+        window.clearTimeout(this.gyro.minuterie);
+        this.gyro = null;
+        if (this.boutons.gyroscope) {
+            this.boutons.gyroscope.setAttribute('aria-pressed', 'false');
+        }
+    }
+
+    surOrientation(evenement) {
+        const a = evenement.alpha * DEG;
+        const b = evenement.beta * DEG;
+        const g = evenement.gamma * DEG;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const cb = Math.cos(b);
+        const sb = Math.sin(b);
+        const cg = Math.cos(g);
+        const sg = Math.sin(g);
+        const fx = -ca * sg - sa * sb * cg;
+        const fy = -sa * sg + ca * sb * cg;
+        const fz = -cb * cg;
+        const cap = Math.atan2(fx, fy);
+        const pitch = Math.asin(limiter(fz, -1, 1));
+        if (this.gyro.decalage === null) {
+            this.gyro.decalage = ecartAngle(this.yaw, cap);
+        }
+        this.appliquerVue({ yaw: cap + this.gyro.decalage, pitch });
+        this.demanderRendu();
+    }
+
+    /**
+     * @param {{consigne?: string, surChoix: (position: {yaw: number, pitch: number}) => void, surAnnulation?: () => void}} options
+     */
+    activerChoix({ consigne = 'Clique sur la photo à l’endroit voulu, ou vise avec les flèches puis appuie sur Entrée.', surChoix, surAnnulation = null }) {
+        if (!this.estWebGL) {
+            return false;
+        }
+        this.desactiverChoix();
+        this.interrompreAnimations();
+        this.choix = { surChoix, surAnnulation };
+        this.cadre.classList.add('est-en-choix');
+        const reticule = document.createElement('span');
+        reticule.className = 'visionneuse__reticule';
+        reticule.setAttribute('aria-hidden', 'true');
+        const bulle = document.createElement('div');
+        bulle.className = 'visionneuse__consigne';
+        const texte = document.createElement('p');
+        texte.textContent = consigne;
+        const annuler = document.createElement('button');
+        annuler.type = 'button';
+        annuler.className = 'bouton bouton--petit';
+        annuler.textContent = 'Annuler le placement';
+        annuler.addEventListener('click', () => this.annulerChoix());
+        bulle.append(texte, annuler);
+        this.cadre.append(reticule, bulle);
+        this.elementsChoix = [reticule, bulle];
+        this.toile.focus({ preventScroll: true });
+        annoncer(consigne);
+
+        return true;
+    }
+
+    choisir(position) {
+        const choix = this.choix;
+        this.desactiverChoix();
+        if (choix && typeof choix.surChoix === 'function') {
+            choix.surChoix({
+                yaw: Math.round(normaliserAngle(position.yaw) * 1000) / 1000,
+                pitch: Math.round(limiter(position.pitch, -Math.PI / 2, Math.PI / 2) * 1000) / 1000,
+            });
+        }
+    }
+
+    annulerChoix() {
+        const choix = this.choix;
+        this.desactiverChoix();
+        if (choix && typeof choix.surAnnulation === 'function') {
+            choix.surAnnulation();
+        }
+    }
+
+    desactiverChoix() {
+        this.choix = null;
+        this.cadre.classList.remove('est-en-choix');
+        (this.elementsChoix || []).forEach((element) => element.remove());
+        this.elementsChoix = null;
+    }
+
+
+    /**
+     * @param {HTMLElement} barre
+     * @param {{surErreur?: (message: string) => void}} [options]
+     */
+    lierCommandes(barre, { surErreur = null } = {}) {
+        if (!barre || !this.estWebGL) {
+            return;
+        }
+        const bouton = (nom) => barre.querySelector(`[data-commande="${nom}"]`);
+        this.boutons = {
+            zoomPlus: bouton('zoom-plus'),
+            zoomMoins: bouton('zoom-moins'),
+            recentrer: bouton('recentrer'),
+            rotation: bouton('rotation'),
+            gyroscope: bouton('gyroscope'),
+            pleinEcran: bouton('plein-ecran'),
+        };
+        for (const element of Object.values(this.boutons)) {
+            const texte = element ? element.querySelector('.visuellement-cache') : null;
+            if (texte) {
+                element.title = texte.textContent.trim();
+            }
+        }
+        const signal = this.abandon.signal;
+        const { zoomPlus, zoomMoins, recentrer, rotation, gyroscope, pleinEcran } = this.boutons;
+        zoomPlus?.addEventListener('click', () => this.zoomer(-10), { signal });
+        zoomMoins?.addEventListener('click', () => this.zoomer(10), { signal });
+        recentrer?.addEventListener('click', () => this.recentrer(), { signal });
+        rotation?.addEventListener('click', () => this.definirRotationAuto(!this.rotationAuto), { signal });
+        pleinEcran?.addEventListener('click', () => this.basculerPleinEcran(), { signal });
+        gyroscope?.addEventListener('click', async () => {
+            if (this.gyro) {
+                this.desactiverGyroscope();
+                annoncer('Orientation par le téléphone désactivée.');
+
+                return;
+            }
+            try {
+                gyroscope.setAttribute('aria-pressed', 'true');
+                await this.activerGyroscope();
+                annoncer('Orientation par le téléphone activée : bouge ton téléphone pour regarder autour de toi.');
+            } catch (erreur) {
+                gyroscope.setAttribute('aria-pressed', 'false');
+                if (typeof surErreur === 'function') {
+                    surErreur(erreur.message);
+                }
+            }
+        }, { signal });
+        this.mettreAJourCommandes();
+        barre.hidden = false;
+    }
+
+    mettreAJourCommandes() {
+        const { rotation, gyroscope } = this.boutons;
+        if (rotation) {
+            rotation.hidden = mouvementReduit();
+        }
+        if (gyroscope) {
+            gyroscope.hidden = !Viewer360.gyroscopePossible();
+        }
+    }
+
+
+    detruire() {
+        this.abandon.abort();
+        window.cancelAnimationFrame(this.rafId);
+        this.desactiverGyroscope();
+        this.desactiverChoix();
+        this.observateurTaille?.disconnect();
+        this.observateurVisibilite?.disconnect();
+        if (this.gl) {
+            if (this.texture) {
+                this.gl.deleteTexture(this.texture);
+            }
+            const extension = this.gl.getExtension('WEBGL_lose_context');
+            if (extension) {
+                extension.loseContext();
+            }
+        }
+        this.toile.remove();
+        this.calque?.remove();
+        if (this.repli) {
+            this.repli.hidden = false;
+        }
+    }
+}
