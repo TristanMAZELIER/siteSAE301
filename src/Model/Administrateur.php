@@ -6,9 +6,9 @@ use App\Model\Enum\Role;
 
 
 class Administrateur{
-    private int $id;
+    private ?int $id;
     private string $login;
-    private string $motDePassHash;
+    private string $motDePasseHash;
     private int $echecs;
     private ?\DateTime $bloqueJusqua;
     private Role $role;
@@ -17,10 +17,10 @@ class Administrateur{
     public const ECHECS_MAX = 5;
     public const MINUTES_BLOCAGE = 15;
 
-    public function __construct(int $id, string $login, string $motDePassHash, int $echecs = 0, ?\DateTime $bloqueJusqua = null, ?Role $role = Role::MODERATEUR){
+    public function __construct(?int $id, string $login, string $motDePasseHash, int $echecs = 0, ?\DateTime $bloqueJusqua = null, Role $role = Role::MODERATEUR){
         $this->id = $id;
         $this->login = trim($login);
-        $this->motDePassHash = $motDePassHash;
+        $this->motDePasseHash = $motDePasseHash;
         $this->echecs = $echecs;
         $this->bloqueJusqua = $bloqueJusqua;
         $this->role = $role;
@@ -97,7 +97,7 @@ class Administrateur{
     }
 
 
-    function verifierMotDePasse($m): bool{
+    public function verifierMotDePasse(string $m): bool{
         return password_verify($m, $this->motDePasseHash);
     }
 
@@ -124,7 +124,7 @@ class Administrateur{
         return $erreurs;
     }
 
-    public function rehacheMotDePasse(): bool
+    public function doitEtreRehache(): bool
     {
         return password_needs_rehash($this->motDePasseHash, PASSWORD_DEFAULT);
     }
@@ -190,4 +190,3 @@ class Administrateur{
         );
     }
 }
-?>

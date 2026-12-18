@@ -1,3 +1,19 @@
+.admin {
+    /* Graphiques : turquoise UCA (#0099a2), validée par le script dataviz :
+       contraste 3,45:1 sur blanc (objet graphique), chroma suffisante. Une seule série par graphique. */
+    --graphique-serie: var(--uca-turquoise);
+    --graphique-serie-survol: #007c84;
+    --graphique-attenue: #8e9a9d;
+    --graphique-grille: #dfe6e8;
+    --largeur-menu: 16rem;
+
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--couleur-fond-doux);
+}
+
+
 /*1. Partie mise en page de la partie Admin*/
 .admin-entete {
     position: relative;
