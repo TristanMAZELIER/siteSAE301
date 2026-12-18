@@ -13,6 +13,6 @@ $variante ??= 'couleur';
     (ex. assets/img/bloc-marque-rf.svg avec alt="République française"), en respectant sa zone de protection.
 -->
 <p class="bloc-marque bloc-marque--<?= e($variante) ?>">
-    <span class="bloc-marque__nom">République<br>Française</span>
-    <span class="bloc-marque__devise" lang="fr">Liberté<br>Égalité<br>Fraternité</span>
+    <img class="entete__logo" src="<?= e(asset('assets/img/logo_france.png')) ?>" width="210" height="207"
+        alt="République Française, Liberté, Égalité, Fraternité">
 </p>

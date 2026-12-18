@@ -20,6 +20,7 @@
 }
 
 @media (min-width: 48em) {
+
     .conteneur,
     .conteneur-large {
         padding-inline: var(--espace-6);
@@ -30,7 +31,7 @@
     padding-block: var(--espace-7);
 }
 
-.section + .section {
+.section+.section {
     padding-top: 0;
 }
 
@@ -132,6 +133,10 @@
     width: auto;
     height: 3.25rem;
     padding: 0.2rem;
+}
+
+.bloc-marque.entete__logo {
+    height: 4.25rem;
 }
 
 .entete__titre {
