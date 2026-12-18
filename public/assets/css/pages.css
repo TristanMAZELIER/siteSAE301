@@ -63,7 +63,7 @@
 /* Logo BUT MMI Le Puy (fond transparent), affiché à sa taille d'origine au plus */
 .hero__logo {
     display: block;
-    width: 100%;
+    width: 75%;
     height: auto;
 }
 
@@ -142,11 +142,11 @@
         padding: var(--espace-6) var(--espace-7);
     }
 
-    .formulaire-visite > * {
+    .formulaire-visite>* {
         grid-column: 1 / -1;
     }
 
-    .formulaire-visite > .groupe-choix--demi {
+    .formulaire-visite>.groupe-choix--demi {
         grid-column: auto;
     }
 
@@ -329,18 +329,18 @@
     background: var(--couleur-primaire-pale);
 }
 
-.pilule input:checked + .pilule__corps {
+.pilule input:checked+.pilule__corps {
     border-color: var(--couleur-primaire);
     background: var(--couleur-primaire-pale);
     box-shadow: inset 0 0 0 1px var(--couleur-primaire);
 }
 
-.pilule input:focus-visible + .pilule__corps {
+.pilule input:focus-visible+.pilule__corps {
     outline: 3px solid var(--focus-couleur);
     outline-offset: 2px;
 }
 
-.pilule input:disabled + .pilule__corps {
+.pilule input:disabled+.pilule__corps {
     opacity: 0.5;
     cursor: not-allowed;
 }
