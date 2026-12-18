@@ -2453,3 +2453,33 @@ s'affichent au survol et toutes figurent dans le tableau « Voir les données »
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*11. Couleurs forcées (Windows contraste élevé)*/
+@media (forced-colors: active) {
+    .histogramme__barre,
+    .barres__barre,
+    .barre-cellule__barre {
+        forced-color-adjust: none;
+        background: CanvasText;
+    }
+
+    .admin-nav__lien[aria-current="page"],
+    .onglets__lien[aria-current="page"] {
+        border-color: Highlight;
+    }
+}
+
