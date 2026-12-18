@@ -1,0 +1,283 @@
+/* ==========================================================================
+   Base : remise à zéro légère, typographie, focus, utilitaires d'accessibilité
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: var(--espace-6);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--police-texte);
+    font-size: var(--taille-m);
+    line-height: var(--interligne);
+    color: var(--couleur-texte);
+    background: var(--couleur-fond);
+    text-rendering: optimizeLegibility;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+main:focus {
+    outline: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    margin: 0 0 var(--espace-3);
+    line-height: var(--interligne-serre);
+    font-weight: 700;
+    color: var(--couleur-primaire-tres-fonce);
+    text-wrap: balance;
+}
+
+h1 {
+    font-family: var(--police-titre);
+    font-size: var(--taille-xxl);
+    font-weight: 700;
+}
+
+h2 {
+    font-size: var(--taille-xl);
+}
+
+h3 {
+    font-size: var(--taille-l);
+}
+
+h4 {
+    font-size: var(--taille-m);
+}
+
+p,
+ul,
+ol,
+dl,
+figure,
+blockquote {
+    margin: 0 0 var(--espace-4);
+}
+
+ul,
+ol {
+    padding-left: var(--espace-5);
+}
+
+li + li {
+    margin-top: var(--espace-1);
+}
+
+img,
+svg,
+video,
+canvas {
+    display: block;
+    max-width: 100%;
+}
+
+img,
+video {
+    height: auto;
+}
+
+a {
+    color: var(--couleur-primaire-fonce);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+}
+
+a:hover {
+    color: var(--couleur-primaire-tres-fonce);
+    text-decoration-thickness: 2px;
+}
+
+abbr[title] {
+    text-decoration: underline dotted;
+    cursor: help;
+}
+
+kbd {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: 0 0.35em;
+    border: 1px solid currentColor;
+    border-radius: var(--rayon-petit);
+    font-family: var(--police-mono);
+    font-size: 0.85em;
+    line-height: 1.5;
+    text-align: center;
+}
+
+code {
+    font-family: var(--police-mono);
+    font-size: 0.9em;
+    background: var(--couleur-fond-doux);
+    padding: 0.05em 0.35em;
+    border-radius: var(--rayon-petit);
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid var(--couleur-bordure);
+    margin: var(--espace-6) 0;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+    cursor: not-allowed;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* Focus visible très contrasté, sur fond clair comme sur fond sombre (WCAG 2.4.7 / 2.4.11) */
+:focus-visible {
+    outline: 3px solid var(--focus-couleur);
+    outline-offset: 2px;
+    box-shadow: var(--focus-contour);
+}
+
+.sur-fond-sombre :focus-visible,
+.pied :focus-visible,
+.jpo :focus-visible {
+    outline-color: #ffffff;
+    box-shadow: 0 0 0 2px var(--couleur-primaire-tres-fonce);
+}
+
+::selection {
+    background: var(--couleur-primaire-clair);
+    color: var(--couleur-texte);
+}
+
+/* Contenu réservé aux technologies d'assistance */
+.visuellement-cache,
+.visuellement-cache-focusable:not(:focus):not(:focus-within) {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* Liens d'évitement (RGAA 12.7) */
+.liens-evitement {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: calc(var(--z-dialogue) + 1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.liens-evitement li {
+    margin: 0;
+}
+
+.liens-evitement a {
+    position: absolute;
+    top: var(--espace-2);
+    left: var(--espace-2);
+    padding: var(--espace-2) var(--espace-4);
+    white-space: nowrap;
+    color: #ffffff;
+    background: var(--couleur-primaire-tres-fonce);
+    border-radius: var(--rayon);
+    font-weight: 700;
+    transform: translateY(-200%);
+}
+
+.liens-evitement a:focus {
+    transform: none;
+    outline-color: #ffffff;
+    box-shadow: 0 0 0 5px var(--couleur-primaire-tres-fonce);
+}
+
+/* Icônes du sprite SVG */
+.icone {
+    width: 1.25em;
+    height: 1.25em;
+    flex: none;
+    vertical-align: -0.25em;
+    display: inline-block;
+}
+
+.icone--grande {
+    width: 2rem;
+    height: 2rem;
+}
+
+.icone--geante {
+    width: 3.5rem;
+    height: 3.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+@media print {
+    .barre-tricolore,
+    .nav-principale,
+    .liens-evitement,
+    .vague,
+    .visionneuse__commandes,
+    .depliant {
+        display: none !important;
+    }
+
+    a[href^="http"]::after {
+        content: " (" attr(href) ")";
+        font-size: 0.85em;
+    }
+}
