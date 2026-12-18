@@ -328,3 +328,183 @@
     margin: 0;
     padding: 0 var(--espace-3) var(--espace-3);
 }
+
+/* ---------- Mini-carte des plans ---------- */
+.minimap__barre {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espace-2);
+    margin-bottom: var(--espace-2);
+}
+
+.minimap__niveaux {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--espace-1);
+}
+
+.minimap__niveau-bouton {
+    min-width: var(--cible-tactile);
+    min-height: 2.5rem;
+    padding: var(--espace-1) var(--espace-2);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-petit);
+    background: var(--couleur-fond);
+    font-size: var(--taille-s);
+    font-weight: 700;
+    color: var(--couleur-primaire-tres-fonce);
+}
+
+.minimap__niveau-bouton[aria-pressed="true"] {
+    background: var(--couleur-primaire);
+    border-color: var(--couleur-primaire);
+    color: #ffffff;
+}
+
+.minimap__niveau {
+    margin: 0;
+}
+
+.minimap__plan-cadre {
+    position: relative;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon);
+    background: #ffffff;
+    overflow: hidden;
+}
+
+.minimap__plan {
+    width: 100%;
+    height: auto;
+}
+
+.minimap__calque {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.minimap__point {
+    fill: var(--dep, var(--dep-commun));
+    stroke: #ffffff;
+    stroke-width: 4;
+    transition: r var(--duree-transition);
+}
+
+.minimap__lieu--passage .minimap__point {
+    fill: #3a3a39;
+    stroke-width: 3;
+}
+
+.minimap__lieu.est-hors-parcours {
+    opacity: 0.45;
+}
+
+.minimap__lieu.est-courant .minimap__point {
+    fill: #ffffff;
+    stroke: var(--couleur-texte);
+    stroke-width: 7;
+    r: 17px;
+}
+
+.minimap__lieu:hover .minimap__point {
+    stroke: var(--couleur-texte);
+}
+
+.minimap__lieu:focus {
+    outline: none;
+}
+
+.minimap__lieu:focus-visible .minimap__point {
+    stroke: var(--couleur-texte);
+    stroke-width: 8;
+}
+
+.minimap__numero {
+    fill: #ffffff;
+    font-family: var(--police-texte);
+    font-size: 15px;
+    font-weight: 700;
+    pointer-events: none;
+}
+
+.minimap__lieu.est-courant .minimap__numero {
+    fill: var(--couleur-texte);
+}
+
+.minimap__lieu.est-masque {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .minimap__lieu.est-courant .minimap__point {
+        animation: pulsation 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulsation {
+        50% {
+            stroke-width: 11;
+        }
+    }
+}
+
+.minimap__legende-niveau {
+    margin-top: var(--espace-1);
+    font-size: var(--taille-xs);
+    color: var(--couleur-texte-doux);
+    text-align: center;
+}
+
+.minimap__legende {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-1) var(--espace-3);
+    margin: var(--espace-3) 0 var(--espace-2);
+    padding: 0;
+    list-style: none;
+    font-size: var(--taille-xs);
+}
+
+.minimap__legende-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espace-2);
+    margin: 0 !important;
+}
+
+.minimap__filtre {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espace-2);
+    min-height: 2rem;
+    padding: 0 var(--espace-2);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-pilule);
+    background: var(--couleur-fond);
+    font-size: var(--taille-xs);
+}
+
+.minimap__filtre[aria-pressed="false"] {
+    opacity: 0.6;
+    text-decoration: line-through;
+}
+
+/* Plan agrandi : le cadre épouse exactement l'image pour que les points restent alignés */
+.dialogue-plan .minimap__barre {
+    justify-content: flex-start;
+}
+
+.dialogue-plan .minimap__plan-cadre {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+}
+
+.dialogue-plan .minimap__plan {
+    width: auto;
+    max-width: 100%;
+    max-height: calc(100vh - 14rem);
+}
