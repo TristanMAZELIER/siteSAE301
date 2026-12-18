@@ -2422,3 +2422,34 @@ s'affichent au survol et toutes figurent dans le tableau « Voir les données »
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*10. Statistiques, comptes*/
+.choix-periode,
+.choix-formation {
+    margin: 0;
+}
+
+.choix-periode .champ,
+.choix-formation .champ {
+    min-width: 13rem;
+}
+
+.tableau--entonnoir td:nth-child(4) {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
