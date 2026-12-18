@@ -115,7 +115,12 @@ $action = url($chemin);
 
             <blockquote class="moderation__texte" data-texte><p><?= nl2br(e($c->getContenu()), false) ?></p></blockquote>
 
-<?php if (!$enAttente): ?>
+<?php if ($c->estPublieeAutomatiquement()): ?>
+            <p class="moderation__decision">
+                Publiée automatiquement<?= $c->getModereLe() !== null ? ' le ' . balise_date($c->getModereLe(), false) : '' ?> : aucun terme interdit détecté.
+                Si elle ne respecte pas la charte, supprimez-la ci-dessous.
+            </p>
+<?php elseif (!$enAttente): ?>
             <p class="moderation__decision">
                 <?= e($etatC->libelle()) ?><?= $c->getModereLe() !== null ? ' le ' . balise_date($c->getModereLe(), false) : '' ?> par <strong><?= e(ContributionController::auteurDecision($c, $logins)) ?></strong>.
 <?php if ($etatC === EtatContribution::REFUSEE && $c->getMotif() !== null): ?>
@@ -130,7 +135,7 @@ $action = url($chemin);
             </div>
 <?php endif; ?>
 
-<?php if ($enAttente): ?>
+<?php if ($enAttente || $c->estPublieeAutomatiquement()): ?>
 <?= View::render('admin/partials/controles', ['controles' => $element['controles'], 'id' => 'controles-' . $id], null) ?>
 <?php endif; ?>
 

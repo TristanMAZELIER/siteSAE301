@@ -31,8 +31,9 @@
 
         <h2>Comment se passe la modération&nbsp;?</h2>
         <ol>
-            <li>Ta contribution est enregistrée « en attente » : elle n’est visible par personne d’autre que l’équipe.</li>
-            <li>Un modérateur la valide, la refuse en indiquant un motif, ou la corrige légèrement (faute de frappe) avant de la valider, en moins de <?= (int) $delai ?>&nbsp;heures.</li>
+            <li>Un commentaire ou une question est publié dès l’envoi, sauf s’il contient un terme inapproprié : il est alors mis « en attente » et n’est visible que par l’équipe.</li>
+            <li>Un modérateur valide ou refuse les messages en attente, en indiquant un motif, en moins de <?= (int) $delai ?>&nbsp;heures. Les signalements ne sont jamais publiés : ils sont transmis à l’équipe.</li>
+            <li>L’équipe relit aussi les messages publiés et supprime ceux qui ne respectent pas la charte.</li>
             <li>Tu peux suivre son état dans <a href="<?= e(url('contributions.php#mes-contributions')) ?>">Mes contributions</a> pendant ta visite, y compris le motif d’un refus.</li>
         </ol>
         <p>Motifs de refus possibles : hors sujet, propos inappropriés, information inexacte, doublon d’une contribution existante, présence de données personnelles, autre motif précisé par le modérateur.</p>
