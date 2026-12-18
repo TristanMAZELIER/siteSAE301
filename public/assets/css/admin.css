@@ -1749,7 +1749,7 @@ s'affichent au survol et toutes figurent dans le tableau « Voir les données »
 
 
 
-/*Page création / modification d'un lieu*/
+/*8. Page création / modification d'un lieu*/
 .medias {
     display: grid;
     gap: var(--espace-5);
@@ -2026,4 +2026,399 @@ s'affichent au survol et toutes figurent dans le tableau « Voir les données »
 
 .carte--etroite {
     max-width: 40rem;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*9. Listes des formation et éditeur de parcours*/
+.cartes-formations,
+.cartes-comptes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--espace-4);
+    margin: 0 0 var(--espace-6);
+    padding: 0;
+    list-style: none;
+}
+
+.carte-formation,
+.carte-compte {
+    display: grid;
+    gap: var(--espace-4);
+    align-content: start;
+    margin: 0;
+    padding: var(--espace-4) var(--espace-5);
+}
+
+.carte-formation__entete,
+.carte-compte__entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-2);
+}
+
+.carte-formation__titre,
+.carte-compte__titre {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-2);
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: var(--taille-l);
+    overflow-wrap: anywhere;
+}
+
+.carte-compte__titre > .icone {
+    color: var(--couleur-primaire);
+}
+
+.carte-formation__chiffres {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--espace-3);
+    margin: 0;
+}
+
+.carte-formation__chiffres dt {
+    font-size: var(--taille-xs);
+    color: var(--couleur-texte-doux);
+}
+
+.carte-formation__chiffres dd {
+    margin: 0;
+    font-weight: 700;
+}
+
+.carte-formation__actions,
+.carte-compte__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-2) var(--espace-3);
+}
+
+.carte-formation__actions > .depliant,
+.carte-compte__actions > .depliant {
+    flex: 1 1 100%;
+    margin: 0;
+}
+
+.editeur-parcours {
+    display: grid;
+    gap: var(--espace-5);
+}
+
+@media (min-width: 72em) {
+    .editeur-parcours {
+        grid-template-columns: minmax(0, 1fr) 20rem;
+        align-items: start;
+    }
+
+    .editeur-parcours__lateral {
+        position: sticky;
+        top: var(--espace-4);
+    }
+}
+
+.editeur-parcours__principal {
+    min-width: 0;
+}
+
+.editeur-parcours__lateral {
+    display: grid;
+    gap: var(--espace-4);
+    min-width: 0;
+}
+
+.editeur-parcours__lateral .carte {
+    padding: var(--espace-4);
+}
+
+.statut-brouillon {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-2);
+    margin: 0;
+    font-size: var(--taille-s);
+    color: var(--couleur-texte-doux);
+}
+
+.statut-brouillon > .icone {
+    color: var(--couleur-primaire);
+}
+
+.statut-brouillon.est-en-erreur,
+.statut-brouillon.est-en-erreur > .icone {
+    color: var(--couleur-erreur);
+}
+
+.etapes-parcours {
+    display: grid;
+    gap: var(--espace-3);
+    margin: var(--espace-4) 0;
+    padding: 0;
+    list-style: none;
+}
+
+.etapes-parcours:focus {
+    outline: none;
+}
+
+.etape-parcours {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espace-3);
+    margin: 0;
+    padding: var(--espace-3) var(--espace-4);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon);
+    background: var(--couleur-fond);
+}
+
+.etape-parcours.est-en-erreur {
+    border-color: var(--couleur-erreur);
+}
+
+.etape-parcours.est-glissee {
+    position: relative;
+    z-index: 5;
+    border-color: var(--couleur-primaire);
+    box-shadow: var(--ombre-forte);
+    cursor: grabbing;
+}
+
+.etape-parcours.est-deplacee {
+    animation: etape-deplacee 900ms ease-out;
+}
+
+@keyframes etape-deplacee {
+    from {
+        background: var(--couleur-primaire-clair);
+    }
+}
+
+.etapes-parcours.est-en-glisse .etape-parcours:not(.est-glissee) {
+    transition: transform 150ms ease;
+}
+
+/* Sur petit écran, les outils passent sous le nom du lieu, alignés à droite */
+.etape-parcours__entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-2) var(--espace-3);
+}
+
+.etape-parcours__poignee {
+    display: none;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: var(--cible-tactile);
+    border-radius: var(--rayon-petit);
+    color: var(--couleur-texte-doux);
+    cursor: grab;
+    touch-action: none;
+}
+
+.js .etape-parcours__poignee {
+    display: grid;
+}
+
+.etape-parcours__poignee:hover {
+    background: var(--couleur-primaire-pale);
+    color: var(--couleur-primaire-fonce);
+}
+
+.etape-parcours__numero {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--couleur-primaire);
+    color: #ffffff;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.etape-parcours__lieu {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.etape-parcours__titre {
+    margin: 0;
+    font-family: var(--police-texte);
+    font-size: var(--taille-m);
+    overflow-wrap: anywhere;
+}
+
+.etape-parcours__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-1) var(--espace-2);
+    margin: var(--espace-1) 0 0;
+    font-size: var(--taille-xs);
+    color: var(--couleur-texte-doux);
+}
+
+.etape-parcours__outils {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    margin-left: auto;
+}
+
+.etape-parcours__meta .badge {
+    white-space: normal;
+}
+
+/* Téléphone : poignée, numéro et outils sur la première ligne, lieu en pleine largeur dessous */
+@media (max-width: 35.99em) {
+    .etape-parcours__lieu {
+        flex-basis: 100%;
+        order: 1;
+    }
+}
+
+.etape-parcours__champs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: var(--espace-3);
+}
+
+.etape-parcours__champs .champ--large,
+.etape-parcours__champs .case-a-cocher {
+    grid-column: 1 / -1;
+}
+
+.etape-parcours__champs .case-a-cocher {
+    margin: 0;
+}
+
+.ajout-etape {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--espace-3);
+    padding-top: var(--espace-4);
+    border-top: 1px solid var(--couleur-bordure);
+}
+
+.ajout-etape .champ {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+
+/* Barre collante seulement sur écran assez grand : sur téléphone, elle masquerait un quart de l’écran. */
+.barre-actions {
+    z-index: 6;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-3);
+    margin-top: var(--espace-4);
+    padding: var(--espace-3) var(--espace-4);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon);
+    background: rgb(255 255 255 / 0.97);
+    box-shadow: var(--ombre);
+}
+
+@media (min-width: 48em) and (min-height: 32em) {
+    .barre-actions {
+        position: sticky;
+        bottom: 0;
+    }
+}
+
+.verification__resume {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--espace-2);
+    margin: 0 0 var(--espace-3);
+    font-weight: 700;
+}
+
+.verification__resume > .icone {
+    margin-top: 0.1em;
+    color: var(--couleur-succes);
+}
+
+.verification__resume.est-bloquee > .icone {
+    color: var(--couleur-erreur);
+}
+
+.verification__liste {
+    display: grid;
+    gap: var(--espace-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--taille-s);
+}
+
+.verification__liste li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--espace-2);
+    margin: 0;
+}
+
+.verification__liste li > .icone {
+    margin-top: 0.1em;
+    color: var(--couleur-alerte);
+}
+
+.verification__liste--bloquants li > .icone {
+    color: var(--couleur-erreur);
+}
+
+.verification__liste a {
+    white-space: nowrap;
+}
+
+.durees {
+    display: grid;
+    gap: var(--espace-2);
+    margin: 0 0 var(--espace-3);
+}
+
+.durees__ligne {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--espace-3);
+    padding-bottom: var(--espace-2);
+    border-bottom: 1px solid var(--couleur-bordure);
+}
+
+.durees dt {
+    font-size: var(--taille-s);
+}
+
+.durees dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
