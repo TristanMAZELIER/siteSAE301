@@ -1,16 +1,11 @@
 # Dossier des médias téléversés (panoramas WebP, vidéos WebM, sous-titres VTT).
-# Aucun fichier de ce dossier ne doit pouvoir être exécuté ni interprété comme une page.
-Options -Indexes -ExecCGI
+# Aucun script de ce dossier ne doit pouvoir être exécuté ni servi comme une page.
+Options -Indexes
 
 <FilesMatch "\.(php|phtml|phar|php[0-9]|pl|py|cgi|sh|asp|aspx|jsp|html?|xhtml|js|svg)$">
     Require all denied
 </FilesMatch>
 
-<IfModule mod_php.c>
-    php_flag engine off
-</IfModule>
-
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
-    Header set Content-Security-Policy "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
 </IfModule>

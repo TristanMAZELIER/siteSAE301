@@ -1,4 +1,24 @@
-
+/**
+ * Visionneuse de photos sphériques (équirectangulaires, rapport 2:1) en WebGL 1, sans bibliothèque.
+ *
+ * Principe : la photo est plaquée à l'intérieur d'une sphère ; la caméra, placée au centre,
+ * pivote selon deux angles :
+ *   - yaw   (lacet) : 0 = centre de l'image = nord du plan, positif vers la droite ;
+ *   - pitch (tangage) : 0 = horizon, positif vers le haut.
+ * Direction d'un point : d(yaw, pitch) = (sin yaw · cos pitch, sin pitch, −cos yaw · cos pitch).
+ * Matrice de vue V = Rx(−pitch) · Ry(yaw) ; projection perspective (champ vertical de 30° à 100°).
+ *
+ * Fonctions :
+ *   - glisser (souris, doigt), pincer et molette (si la vue a le focus) pour zoomer, inertie ;
+ *   - clavier : flèches, + / −, 0 (recentrer), Entrée en mode « placement » ;
+ *   - marqueurs HTML (vrais <button>) projetés sur la vue : déplacements et points d'information ;
+ *   - plein écran (API Fullscreen ou repli CSS), gyroscope du téléphone, rotation automatique
+ *     (jamais par défaut, désactivée si l'utilisateur limite les animations) ;
+ *   - mode « placement » : clic sur la photo → { yaw, pitch } (administration, propositions) ;
+ *   - rendu à la demande (aucune image calculée quand rien ne bouge) ;
+ *   - écoconception : version 2048 px d'abord, 4096 px seulement en zoom ou en plein écran ;
+ *   - repli sans WebGL : photo défilable horizontalement.
+ */
 import { mouvementReduit, changerIcone, annoncer } from './ui.js';
 import { dessinerPanoramaProvisoire } from './panorama-placeholder.js';
 
@@ -8,9 +28,14 @@ const FOV_MAX = 100;
 const FOV_DEFAUT = 75;
 const PITCH_MAX = 85 * DEG;
 const FOV_HD = 60;
-const VITESSE_CLAVIER = 50 * DEG / 1000;
+const VITESSE_CLAVIER = 50 * DEG / 1000; // rad/ms touche maintenue
 const PAS_CLAVIER = 3 * DEG;
 const VITESSE_ROTATION_AUTO = 4 * DEG / 1000;
+// Effet « avancer » (façon Street View) : zoom vers la flèche, puis fondu enchaîné vers le lieu suivant.
+const FOV_AVANCEE = 45;        // champ visé pendant l'avancée vers la flèche (degrés)
+const DUREE_AVANCEE = 380;     // durée du zoom avant le changement de lieu (ms)
+const DUREE_FONDU = 480;       // durée du fondu enchaîné entre les deux panoramas (ms)
+const ZOOM_ARRIVEE = 0.72;     // le nouveau panorama part de 72 % de son champ puis s'élargit
 const SEGMENTS_LONGITUDE = 64;
 const SEGMENTS_LATITUDE = 32;
 
@@ -27,21 +52,29 @@ void main() {
 const FRAGMENT_SHADER = `
 precision mediump float;
 uniform sampler2D uTexture;
+uniform float uOpacite;
 varying vec2 vUv;
 void main() {
-    gl_FragColor = texture2D(uTexture, vUv);
+    gl_FragColor = vec4(texture2D(uTexture, vUv).rgb, uOpacite);
 }`;
+
+/* -------------------------------------------------------------------------
+   Outils mathématiques
+   ------------------------------------------------------------------------- */
 
 const limiter = (valeur, min, max) => Math.min(max, Math.max(min, valeur));
 
+/** Angle ramené dans ]−π, π]. */
 export const normaliserAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
+/** Plus petit écart signé entre deux angles. */
 const ecartAngle = (vers, depuis) => normaliserAngle(vers - depuis);
 
 const estPuissanceDeDeux = (n) => n > 0 && (n & (n - 1)) === 0;
 
 const puissanceDeDeuxInferieure = (n) => 2 ** Math.floor(Math.log2(Math.max(1, n)));
 
+/** Produit de deux matrices 4×4 stockées par colonnes (convention WebGL). */
 function multiplier(a, b) {
     const resultat = new Float32Array(16);
     for (let colonne = 0; colonne < 4; colonne += 1) {
@@ -83,6 +116,7 @@ function rotationX(angle) {
     return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]);
 }
 
+/** Sphère de rayon 1 : sommets, coordonnées de texture et indices des triangles. */
 function sphere(segmentsLongitude, segmentsLatitude) {
     const positions = [];
     const uvs = [];
@@ -138,6 +172,7 @@ function creerProgramme(gl) {
     return programme;
 }
 
+/** Charge et décode une image du site (même origine : aucune requête externe). */
 function chargerImage(url) {
     return new Promise((resoudre, rejeter) => {
         const image = new Image();
@@ -158,6 +193,7 @@ function chargerImage(url) {
     });
 }
 
+/** Économie de données demandée par le navigateur (mode « économiseur de données »). */
 const economieDonnees = () => Boolean(navigator.connection && navigator.connection.saveData);
 
 /* -------------------------------------------------------------------------
@@ -166,14 +202,15 @@ const economieDonnees = () => Boolean(navigator.connection && navigator.connecti
 
 export class Viewer360 {
     /**
-     * @param {HTMLElement} cadre
+     * @param {HTMLElement} cadre élément .visionneuse__cadre
      * @param {object} [options]
-     * @param {string} [options.libelle]
-     * @param {string} [options.idAide]
-     * @param {(marqueur: object, evenement: Event) => void} [options.surMarqueur]
-     * @param {(vue: {yaw: number, pitch: number, fov: number}) => void} [options.surVue]
+     * @param {string} [options.libelle] nom accessible de la vue
+     * @param {string} [options.idAide] id du texte d'aide (aria-describedby)
+     * @param {(marqueur: object, evenement: Event) => void} [options.surMarqueur] activation d'un marqueur
+     * @param {(vue: {yaw: number, pitch: number, fov: number}) => void} [options.surVue] après chaque rendu
      * @param {(actif: boolean) => void} [options.surPleinEcran]
-     * @param {boolean} [options.montrerUneFleche]
+     * @param {boolean} [options.montrerUneFleche] à l'arrivée dans un lieu, pivoter si besoin pour
+     *        qu'au moins une flèche de déplacement soit visible (visite ; pas dans les aperçus)
      */
     constructor(cadre, options = {}) {
         this.cadre = cadre;
@@ -195,6 +232,9 @@ export class Viewer360 {
         this.dernierInstant = 0;
         this.vitesse = { yaw: 0, pitch: 0 };
         this.transition = null;
+        this.avancee = null;   // zoom vers une flèche en cours : { promesse, fovAvant }
+        this.ancienne = null;  // panorama quitté, gardé le temps du fondu : { texture, yaw, pitch, fov, fovDepart }
+        this.fondu = null;     // fondu enchaîné en cours : { debut, duree, fovDepart, fovCible, opacite }
         this.touches = new Set();
         this.toucheRapide = false;
         this.pointeurs = new Map();
@@ -242,6 +282,8 @@ export class Viewer360 {
         this.ecouter();
     }
 
+    /* ---------- Initialisation WebGL ---------- */
+
     creerContexte() {
         const attributs = {
             alpha: false,
@@ -265,6 +307,7 @@ export class Viewer360 {
         this.attributUv = gl.getAttribLocation(this.programme, 'aUv');
         this.uniformeMatrice = gl.getUniformLocation(this.programme, 'uMatrice');
         this.uniformeTexture = gl.getUniformLocation(this.programme, 'uTexture');
+        this.uniformeOpacite = gl.getUniformLocation(this.programme, 'uOpacite');
 
         const geometrie = sphere(SEGMENTS_LONGITUDE, SEGMENTS_LATITUDE);
         this.tamponPositions = gl.createBuffer();
@@ -304,6 +347,10 @@ export class Viewer360 {
             window.cancelAnimationFrame(this.rafId);
             this.rafId = 0;
             this.texture = null;
+            // Les textures n'existent plus : on abandonne le fondu sans appeler deleteTexture.
+            this.ancienne = null;
+            this.fondu = null;
+            this.calque.classList.remove('est-masque');
         }, { signal });
         toile.addEventListener('webglcontextrestored', () => {
             this.initialiserGL();
@@ -364,14 +411,21 @@ export class Viewer360 {
         this.toile.setAttribute('aria-label', libelle);
     }
 
+    /* ---------- Chargement des panoramas ---------- */
 
     /**
+     * Affiche un panorama. Les marqueurs fournis remplacent les anciens au moment où la nouvelle
+     * photo apparaît (jamais de flèches de la salle B sur la photo de la salle A).
+     *
      * @param {{url?: string|null, urlMobile?: string|null, nom?: string, departement?: string, niveau?: string,
      *          vue?: {yaw?: number, pitch?: number, fov?: number}, marqueurs?: object[]}} lieu
      * @returns {Promise<void>}
      */
     async charger({ url = null, urlMobile = null, nom = '', departement = 'commun', niveau = '', vue = null, marqueurs = null } = {}) {
         const numero = ++this.chargementEnCours;
+        // Avancée lancée par avancerVers() au clic sur une flèche : ce chargement la termine.
+        const avancee = this.avancee;
+        this.avancee = null;
         this.source = { url, urlMobile, nom, departement, niveau };
         this.chargementHd = null;
         this.definirLibelle(nom);
@@ -413,7 +467,21 @@ export class Viewer360 {
         if (texture === null) {
             texture = dessinerPanoramaProvisoire({ nom, departement, niveau });
         }
+        // On laisse le zoom vers la flèche se terminer avant de changer de photo.
+        if (avancee) {
+            await avancee.promesse;
+            if (numero !== this.chargementEnCours) {
+                return;
+            }
+        }
 
+        // Un fondu précédent encore en cours est terminé net : une seule ancienne photo à la fois.
+        this.terminerFondu();
+        const avecFondu = avancee !== null && this.texture !== null && !mouvementReduit();
+        if (avecFondu) {
+            this.ancienne = { texture: this.texture, yaw: this.yaw, pitch: this.pitch, fov: this.fov, fovDepart: this.fov };
+            this.texture = null; // ne pas la supprimer dans definirTexture()
+        }
         this.definirTexture(texture, qualite);
         this.afficherProvisoire(qualite === 'provisoire', premiere !== null && qualite === 'provisoire');
         this.afficherChargement(false);
@@ -422,6 +490,15 @@ export class Viewer360 {
         const vueDepart = this.options.montrerUneFleche ? this.vueAvecUneFleche(vueCible, this.marqueursEnAttente) : vueCible;
         this.vueInitiale = { ...vueDepart };
         this.appliquerVue(vueDepart);
+        if (avecFondu) {
+            // Le nouveau lieu apparaît un peu zoomé puis s'élargit, pendant que l'ancien s'efface.
+            const fovDepart = Math.max(FOV_MIN, vueDepart.fov * ZOOM_ARRIVEE);
+            this.fondu = { debut: performance.now(), duree: DUREE_FONDU, fovDepart, fovCible: vueDepart.fov, opacite: 1 };
+            this.appliquerVue({ fov: fovDepart });
+            this.calque.classList.add('est-masque'); // flèches du nouveau lieu affichées à la fin du fondu
+        } else {
+            this.calque.classList.remove('est-masque');
+        }
         if (this.gyro) {
             this.gyro.decalage = null; // recalé sur l'orientation d'arrivée au prochain relevé du capteur
         }
@@ -437,6 +514,7 @@ export class Viewer360 {
         this.verifierQualite();
     }
 
+    /** Version 4096 px chargée en arrière-plan seulement si elle apporte quelque chose. */
     verifierQualite() {
         const source = this.source;
         if (!this.estWebGL || !source || this.qualite !== 'mobile' || !source.url || source.url === source.urlMobile) {
@@ -459,6 +537,7 @@ export class Viewer360 {
             .catch((erreur) => console.warn('[Visionneuse]', erreur.message));
     }
 
+    /** Envoie une image (ou un canvas) dans la carte graphique, en puissance de deux pour les mipmaps. */
     definirTexture(source, qualite) {
         const gl = this.gl;
         if (!gl || gl.isContextLost()) {
@@ -499,6 +578,7 @@ export class Viewer360 {
         this.qualite = qualite;
     }
 
+    /** Après une perte du contexte graphique (veille, pilote) : on renvoie la photo courante. */
     rechargerTexture() {
         if (!this.source) {
             return;
@@ -526,6 +606,7 @@ export class Viewer360 {
             indicateur.setAttribute('aria-hidden', 'true');
             indicateur.textContent = 'Chargement de la vue à 360°…';
             this.indicateurChargement = indicateur;
+            // Affiché seulement si le chargement dure : pas de clignotement sur une connexion rapide.
             this.minuterieChargement = window.setTimeout(() => this.cadre.append(indicateur), 250);
         } else if (!actif && this.indicateurChargement) {
             window.clearTimeout(this.minuterieChargement);
@@ -545,6 +626,8 @@ export class Viewer360 {
             : 'Vue provisoire : photo 360° à venir';
         this.etiquetteProvisoire.hidden = !actif;
     }
+
+    /* ---------- Repli sans WebGL : photo défilable ---------- */
 
     preparerRepli() {
         if (!this.repli) {
@@ -615,6 +698,8 @@ export class Viewer360 {
         }
     }
 
+    /* ---------- Marqueurs ---------- */
+
     /**
      * @param {Array<{id: string, type: 'lien'|'info', yaw: number, pitch: number, libelle: string,
      *                etiquette?: string, classes?: string[], donnees?: any}>} liste
@@ -643,6 +728,7 @@ export class Viewer360 {
                     this.options.surMarqueur(marqueur, evenement);
                 }
             });
+            // Au clavier, le marqueur qui reçoit le focus est amené dans le champ de vision.
             bouton.addEventListener('focus', () => {
                 if (bouton.matches(':focus-visible')) {
                     this.amenerDansLeChamp(marqueur);
@@ -658,6 +744,7 @@ export class Viewer360 {
         this.demanderRendu();
     }
 
+    /** Marqueur provisoire (point en cours de placement), ou null pour l'effacer. */
     definirBrouillon(position, libelle = 'Point placé ici') {
         if (this.brouillon) {
             this.brouillon.element.remove();
@@ -679,6 +766,11 @@ export class Viewer360 {
     }
 
     /**
+     * Vue de départ qui montre au moins une flèche de déplacement. Sur un téléphone tenu
+     * verticalement, le champ horizontal est étroit : si aucune flèche n'est visible depuis la vue
+     * demandée, la vue pivote juste assez pour faire entrer la plus proche dans le champ, avec une
+     * marge pour son étiquette. Le bouton « Recentrer » ramène ensuite à cette vue.
+     *
      * @param {{yaw: number, pitch: number, fov: number}} vue
      * @param {Array<{type: string, yaw: number}>|null} marqueurs
      * @returns {{yaw: number, pitch: number, fov: number}}
@@ -716,6 +808,7 @@ export class Viewer360 {
         }
     }
 
+    /** Position à l'écran (pixels CSS) d'une direction, ou null si elle est derrière la caméra. */
     projeter(yaw, pitch) {
         const dx = Math.sin(yaw) * Math.cos(pitch);
         const dy = Math.sin(pitch);
@@ -738,6 +831,7 @@ export class Viewer360 {
         return { x: largeur / 2 + (x1 / -z2) * k, y: hauteur / 2 - (y2 / -z2) * k };
     }
 
+    /** Direction { yaw, pitch } visée par un point de l'écran (pixels CSS relatifs à la vue). */
     depuisEcran(x, y) {
         const largeur = this.toile.clientWidth;
         const hauteur = this.toile.clientHeight;
@@ -772,12 +866,65 @@ export class Viewer360 {
         }
     }
 
+    /* ---------- Effet « avancer » vers le lieu suivant ---------- */
+
+    /**
+     * Au clic sur une flèche : la vue pivote vers elle et zoome, comme si on avançait.
+     * À appeler AVANT de demander le lieu suivant : l'animation masque le temps de chargement.
+     * Le prochain appel à charger() enchaîne ensuite avec un fondu vers le nouveau panorama.
+     *
+     * @returns {boolean} false si l'effet n'est pas joué (pas de WebGL, gyroscope, animations réduites)
+     */
+    avancerVers(yaw, pitch = 0) {
+        if (!this.estWebGL || !this.texture || this.gyro || mouvementReduit()) {
+            return false;
+        }
+        const fovAvant = this.avancee ? this.avancee.fovAvant : this.fov;
+        this.interrompreAnimations();
+        this.calque.classList.add('est-masque');
+        this.regarder(yaw, pitch, { fov: Math.min(this.fov, FOV_AVANCEE), duree: DUREE_AVANCEE });
+        this.avancee = {
+            fovAvant,
+            promesse: new Promise((resoudre) => window.setTimeout(resoudre, DUREE_AVANCEE)),
+        };
+
+        return true;
+    }
+
+    /** Le lieu suivant n'a pas pu être chargé : on revient au champ de départ et on réaffiche les flèches. */
+    annulerAvancee() {
+        if (!this.avancee) {
+            return;
+        }
+        const { fovAvant } = this.avancee;
+        this.avancee = null;
+        this.calque.classList.remove('est-masque');
+        this.regarder(this.yaw, this.pitch, { fov: fovAvant, duree: 250 });
+    }
+
+    /** Fin du fondu : libère l'ancienne photo de la carte graphique et réaffiche les marqueurs. */
+    terminerFondu() {
+        if (this.ancienne) {
+            if (this.gl && !this.gl.isContextLost()) {
+                this.gl.deleteTexture(this.ancienne.texture);
+            }
+            this.ancienne = null;
+        }
+        if (this.fondu) {
+            this.fondu = null;
+            this.calque.classList.remove('est-masque');
+        }
+    }
+
+    /* ---------- Vue : orientation et zoom ---------- */
+
     appliquerVue({ yaw = this.yaw, pitch = this.pitch, fov = this.fov }) {
         this.yaw = normaliserAngle(yaw);
         this.pitch = limiter(pitch, -PITCH_MAX, PITCH_MAX);
         this.fov = limiter(fov, FOV_MIN, FOV_MAX);
     }
 
+    /** Oriente la vue (en douceur, sauf si l'utilisateur limite les animations). */
     regarder(yaw, pitch, { fov = this.fov, duree = 500 } = {}) {
         const cible = {
             yaw: this.yaw + ecartAngle(yaw, this.yaw),
@@ -785,6 +932,7 @@ export class Viewer360 {
             fov: limiter(fov, FOV_MIN, FOV_MAX),
         };
         if (this.gyro) {
+            // Le capteur pilote l'orientation : on décale simplement sa référence horizontale.
             if (this.gyro.decalage !== null) {
                 this.gyro.decalage += ecartAngle(cible.yaw, this.yaw);
             }
@@ -840,6 +988,7 @@ export class Viewer360 {
         return { yaw: this.yaw, pitch: this.pitch, fov: this.fov };
     }
 
+    /* ---------- Boucle de rendu (à la demande) ---------- */
 
     demanderRendu() {
         if (this.estWebGL && !this.rafId) {
@@ -866,6 +1015,21 @@ export class Viewer360 {
 
     animer(dt, instant) {
         let enMouvement = false;
+        if (this.fondu && this.ancienne) {
+            const fondu = this.fondu;
+            const t = limiter((instant - fondu.debut) / fondu.duree, 0, 1);
+            const lisse = 1 - (1 - t) ** 3;
+            // Nouveau lieu : s'élargit jusqu'au champ normal.
+            this.appliquerVue({ fov: fondu.fovDepart + (fondu.fovCible - fondu.fovDepart) * lisse });
+            // Ancien lieu : continue d'avancer (zoom) en s'effaçant.
+            this.ancienne.fov = this.ancienne.fovDepart + (FOV_MIN - 5 - this.ancienne.fovDepart) * lisse;
+            fondu.opacite = 1 - t;
+            if (t >= 1) {
+                this.terminerFondu();
+                this.verifierQualite();
+            }
+            enMouvement = true;
+        }
         if (this.transition) {
             const t = limiter((instant - this.transition.debut) / this.transition.duree, 0, 1);
             const lisse = 1 - (1 - t) ** 3;
@@ -935,17 +1099,32 @@ export class Viewer360 {
         gl.enableVertexAttribArray(this.attributUv);
         gl.vertexAttribPointer(this.attributUv, 2, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.tamponIndices);
-
-        const rapport = this.toile.width / this.toile.height;
-        const vue = multiplier(rotationX(-this.pitch), rotationY(this.yaw));
-        const matrice = multiplier(perspective(this.fov * DEG, rapport, 0.1, 10), vue);
-        gl.uniformMatrix4fv(this.uniformeMatrice, false, matrice);
         gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, this.texture);
         gl.uniform1i(this.uniformeTexture, 0);
+
+        this.dessinerSphere(this.texture, this.yaw, this.pitch, this.fov, 1);
+        if (this.ancienne && this.fondu) {
+            // Pendant le fondu, l'ancien lieu est dessiné par-dessus, de plus en plus transparent.
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            this.dessinerSphere(this.ancienne.texture, this.ancienne.yaw, this.ancienne.pitch, this.ancienne.fov, this.fondu.opacite);
+            gl.disable(gl.BLEND);
+        }
+    }
+
+    /** Dessine un panorama vu depuis l'orientation donnée. */
+    dessinerSphere(texture, yaw, pitch, fov, opacite) {
+        const gl = this.gl;
+        const rapport = this.toile.width / this.toile.height;
+        const vue = multiplier(rotationX(-pitch), rotationY(yaw));
+        const matrice = multiplier(perspective(fov * DEG, rapport, 0.1, 10), vue);
+        gl.uniformMatrix4fv(this.uniformeMatrice, false, matrice);
+        gl.uniform1f(this.uniformeOpacite, opacite);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.drawElements(gl.TRIANGLES, this.nombreIndices, gl.UNSIGNED_SHORT, 0);
     }
 
+    /* ---------- Souris, doigts, molette ---------- */
 
     surPointeurBas(evenement) {
         if (evenement.pointerType === 'mouse' && evenement.button !== 0) {
@@ -1064,6 +1243,8 @@ export class Viewer360 {
         }, 1800);
     }
 
+    /* ---------- Clavier ---------- */
+
     surToucheBas(evenement) {
         if (evenement.target !== this.toile || evenement.altKey || evenement.metaKey) {
             return;
@@ -1107,6 +1288,8 @@ export class Viewer360 {
         }
     }
 
+    /* ---------- Rotation automatique ---------- */
+
     definirRotationAuto(actif) {
         this.rotationAuto = Boolean(actif) && !mouvementReduit();
         if (this.boutons.rotation) {
@@ -1117,6 +1300,7 @@ export class Viewer360 {
         }
     }
 
+    /* ---------- Plein écran ---------- */
 
     estPleinEcran() {
         return this.pleinEcranSimule
@@ -1137,6 +1321,7 @@ export class Viewer360 {
 
                 return;
             } catch {
+                // refusé (iframe, réglage) : repli sur le plein écran simulé en CSS
             }
         }
         this.pleinEcranSimule = true;
@@ -1159,6 +1344,7 @@ export class Viewer360 {
             try {
                 await sortie.call(document);
             } catch {
+                // déjà sorti
             }
         }
     }
@@ -1186,11 +1372,13 @@ export class Viewer360 {
         this.verifierQualite();
     }
 
+    /* ---------- Gyroscope ---------- */
 
     static gyroscopePossible() {
         return 'DeviceOrientationEvent' in window && window.matchMedia('(pointer: coarse)').matches;
     }
 
+    /** Active l'orientation par le capteur du téléphone (autorisation demandée sur iOS). */
     async activerGyroscope() {
         if (!Viewer360.gyroscopePossible()) {
             throw new Error('Gyroscope non disponible sur cet appareil.');
@@ -1239,6 +1427,7 @@ export class Viewer360 {
         }
     }
 
+    /** Direction visée par le dos du téléphone (repère terrestre : x est, y nord, z haut). */
     surOrientation(evenement) {
         const a = evenement.alpha * DEG;
         const b = evenement.beta * DEG;
@@ -1260,6 +1449,8 @@ export class Viewer360 {
         this.appliquerVue({ yaw: cap + this.gyro.decalage, pitch });
         this.demanderRendu();
     }
+
+    /* ---------- Mode placement : choisir une direction sur la photo ---------- */
 
     /**
      * @param {{consigne?: string, surChoix: (position: {yaw: number, pitch: number}) => void, surAnnulation?: () => void}} options
@@ -1319,8 +1510,10 @@ export class Viewer360 {
         this.elementsChoix = null;
     }
 
+    /* ---------- Barre de commandes ---------- */
 
     /**
+     * Relie une barre de boutons [data-commande] à la visionneuse.
      * @param {HTMLElement} barre
      * @param {{surErreur?: (message: string) => void}} [options]
      */
@@ -1382,6 +1575,7 @@ export class Viewer360 {
         }
     }
 
+    /* ---------- Fin de vie ---------- */
 
     detruire() {
         this.abandon.abort();
@@ -1394,6 +1588,7 @@ export class Viewer360 {
             if (this.texture) {
                 this.gl.deleteTexture(this.texture);
             }
+            this.terminerFondu();
             const extension = this.gl.getExtension('WEBGL_lose_context');
             if (extension) {
                 extension.loseContext();

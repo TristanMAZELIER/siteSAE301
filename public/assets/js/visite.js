@@ -1,3 +1,16 @@
+/**
+ * Page de visite (D04 à D07) : prend le relais de la page rendue par le serveur.
+ *
+ * - vue à 360° WebGL (viewer360.js) avec flèches de déplacement et points d'information ;
+ * - navigation entre les lieux SANS rechargement : appel à /api/salle.php, mise à jour du DOM
+ *   à partir des <template>, historique du navigateur (boutons Précédent / Suivant) conservé ;
+ * - parcours guidé : étape précédente / suivante, « passer l'étape suivante », progression ;
+ * - statistiques internes (RG08) : temps d'affichage de chaque lieu, envoyé au site lui-même ;
+ * - plan interactif (minimap.js), tiroir des points d'intérêt, contributions envoyées par l'API
+ *   (gardées sur l'appareil et envoyées au retour du réseau si la connexion est coupée).
+ *
+ * Sans JavaScript, chaque lien et chaque formulaire de la page fonctionne normalement.
+ */
 import {
     qs,
     qsa,
@@ -330,6 +343,7 @@ function demarrer(donnees) {
         montrerUneFleche: true,
         surMarqueur: (marqueur, evenement) => {
             if (marqueur.type === 'lien') {
+                // Effet « avancer » : la vue zoome vers la flèche pendant le chargement du lieu suivant.
                 if (Number(marqueur.donnees.cible) !== Number(etat.lieu.salle.id)) {
                     viewer.avancerVers(marqueur.yaw, 0);
                 }
@@ -594,11 +608,12 @@ function demarrer(donnees) {
                 return;
             }
             if (erreur.statut === 0) {
+                // Serveur injoignable par l'API : on tente une navigation classique.
                 window.location.href = urlSite(`visite.php?salle=${id}`);
 
                 return;
             }
-            viewer.annulerAvancee();
+            viewer.annulerAvancee(); // lieu introuvable : la vue revient à son zoom de départ
             toast(erreur.message, { type: 'erreur' });
 
             return;
@@ -740,11 +755,6 @@ function demarrer(donnees) {
                     effacerErreurs(formulaire);
                     formulaire.reset();
                     afficherRetour(retour, reponse.message, 'succes');
-                    // Publiée automatiquement : visible tout de suite dans la liste du lieu affiché.
-                    if (reponse.publiee && Number(reponse.publiee.id_salle) === Number(etat.lieu.salle.id)) {
-                        etat.lieu.contributions = [reponse.publiee, ...(etat.lieu.contributions || [])];
-                        afficherContributions(etat.lieu.contributions);
-                    }
                     afficherQuota(reponse.restantes);
                 } catch (erreur) {
                     if (erreur.statut === 0 && mettreEnAttente('commentaire.php', corps)) {
@@ -766,8 +776,10 @@ function demarrer(donnees) {
         });
     }
 
+    /** Réglages propres au formulaire de proposition (défini plus bas s'il est présent). */
     let preparerDemandePourLieu = () => {};
 
+    /** Les formulaires suivent le lieu affiché : champ caché id_salle, messages effacés. */
     function preparerFormulairesPourLieu(lieu) {
         qsa('[data-id-salle]').forEach((champCache) => {
             champCache.value = String(lieu.salle.id);
@@ -875,6 +887,7 @@ function demarrer(donnees) {
 
                 return;
             }
+            // Pour un point d'intérêt, l'erreur « valeur_proposee » concerne le titre et l'explication.
             const resoudre = (nom) => {
                 if (nom === 'valeur_proposee' && choix.value === 'point_info') {
                     const groupe = qs('.groupe-point', formulaire);
@@ -924,6 +937,7 @@ function demarrer(donnees) {
     afficherNavigation();
     afficherQuota(etat.restantes);
 
+    // Contributions gardées hors ligne : envoi au retour du réseau, ou dès l'ouverture de la page.
     const relancerEnvois = () => envoyerEnAttente((resultat) => {
         if (resultat.ok) {
             toast(`Connexion retrouvée. ${resultat.message}`, { duree: 9000 });
