@@ -129,3 +129,202 @@
 .lieu-entete__titre:focus-visible {
     outline: 3px solid var(--focus-couleur);
 }
+
+
+/* ---------- Se déplacer ---------- */
+.se-deplacer {
+    margin-top: var(--espace-4);
+}
+
+.navigation-parcours {
+    display: grid;
+    gap: var(--espace-2);
+    margin-bottom: var(--espace-4);
+}
+
+@media (min-width: 40em) {
+    .navigation-parcours {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .navigation-parcours__suivante,
+    .navigation-parcours__fin {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .navigation-parcours__precedente {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .navigation-parcours__passer {
+        grid-column: 2;
+    }
+}
+
+.navigation-parcours .bouton {
+    justify-content: flex-start;
+    text-align: left;
+}
+
+.navigation-parcours__suivante,
+.navigation-parcours__fin {
+    justify-content: space-between !important;
+}
+
+.liste-liens {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--espace-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.liste-liens li {
+    margin: 0;
+}
+
+.lien-lieu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-1) var(--espace-2);
+    height: 100%;
+    min-height: var(--cible-tactile);
+    padding: var(--espace-2) var(--espace-3);
+    border: 1px solid var(--couleur-bordure);
+    border-left: 5px solid var(--dep, var(--dep-commun));
+    border-radius: var(--rayon-petit);
+    background: var(--couleur-fond);
+    color: var(--couleur-texte);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.lien-lieu:hover {
+    background: var(--dep-fond, var(--couleur-fond-doux));
+    color: var(--couleur-texte);
+}
+
+.lien-lieu .icone {
+    color: var(--dep, var(--couleur-primaire));
+}
+
+.lien-lieu > .icone {
+    flex: none;
+}
+
+/* Le nom partage la ligne de l'icône et passe à la ligne à l'intérieur de sa colonne */
+.lien-lieu__nom {
+    flex: 1 1 0;
+    min-width: 6rem;
+}
+
+.lien-lieu__meta {
+    padding: 0 0.5em;
+    border-radius: var(--rayon-pilule);
+    background: var(--couleur-fond-doux);
+    font-size: var(--taille-xs);
+    font-weight: 400;
+}
+
+.lien-lieu__meta--parcours {
+    background: var(--iut-vert);
+    color: var(--couleur-texte);
+    font-weight: 700;
+}
+
+.liste-liens__vide,
+.liste-points__vide {
+    color: var(--couleur-texte-doux);
+}
+
+/* ---------- Panneau d'informations ---------- */
+.visite__panneau {
+    display: grid;
+    gap: var(--espace-4);
+}
+
+.panneau {
+    padding: var(--espace-4) var(--espace-5);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-grand);
+    background: var(--couleur-fond);
+}
+
+.texte-guide {
+    display: flex;
+    gap: var(--espace-2);
+    padding: var(--espace-3) var(--espace-4);
+    border-radius: var(--rayon);
+    background: var(--couleur-primaire-pale);
+    font-weight: 700;
+    color: var(--couleur-primaire-tres-fonce);
+}
+
+.texte-guide .icone {
+    margin-top: 0.15em;
+    color: var(--couleur-primaire);
+}
+
+.lieu-description {
+    overflow-wrap: break-word;
+}
+
+.video__lecteur {
+    width: 100%;
+    border-radius: var(--rayon);
+    background: #000000;
+    aspect-ratio: 16 / 9;
+}
+
+.video__description {
+    margin-top: var(--espace-2);
+    font-size: var(--taille-s);
+}
+
+.liste-points {
+    display: grid;
+    gap: var(--espace-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.liste-points li {
+    margin: 0;
+}
+
+.point-info {
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-petit);
+}
+
+.point-info__titre {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-2);
+    min-height: var(--cible-tactile);
+    padding: var(--espace-2) var(--espace-3);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.point-info__titre .icone {
+    color: var(--couleur-primaire);
+}
+
+.point-info__titre:hover {
+    background: var(--couleur-primaire-pale);
+}
+
+.point-info[open] {
+    border-color: var(--couleur-primaire);
+}
+
+.point-info__contenu {
+    margin: 0;
+    padding: 0 var(--espace-3) var(--espace-3);
+}
