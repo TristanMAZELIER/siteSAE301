@@ -1732,3 +1732,298 @@ s'affichent au survol et toutes figurent dans le tableau « Voir les données »
     display: grid;
     gap: var(--espace-4);
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*Page création / modification d'un lieu*/
+.medias {
+    display: grid;
+    gap: var(--espace-5);
+}
+
+@media (min-width: 60em) {
+    .medias {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+
+.medias__bloc {
+    display: grid;
+    gap: var(--espace-3);
+    align-content: start;
+    min-width: 0;
+}
+
+.medias__titre {
+    margin: 0;
+    font-size: var(--taille-m);
+}
+
+.medias__etat,
+.medias__fichier {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-2);
+    margin: 0;
+    font-size: var(--taille-s);
+}
+
+.medias__video {
+    width: 100%;
+    height: auto;
+    border-radius: var(--rayon);
+    background: var(--couleur-fond-sombre);
+}
+
+.medias .depliant {
+    margin: 0;
+}
+
+.liste-verifications {
+    display: grid;
+    gap: var(--espace-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--taille-s);
+}
+
+.liste-verifications li {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-2);
+    margin: 0;
+}
+
+.liste-verifications .icone {
+    color: var(--couleur-primaire);
+}
+
+.editeur-360 {
+    display: grid;
+    gap: var(--espace-3);
+    margin-bottom: var(--espace-5);
+}
+
+.editeur-360 .visionneuse__aide {
+    display: flex;
+    gap: var(--espace-2);
+    margin: 0;
+    font-size: var(--taille-s);
+    color: var(--couleur-texte-doux);
+}
+
+.editeur-360 .alerte {
+    margin: 0;
+}
+
+.reperes {
+    display: grid;
+    gap: var(--espace-5);
+}
+
+@media (min-width: 72em) {
+    .reperes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+
+.reperes__colonne {
+    display: grid;
+    gap: var(--espace-3);
+    align-content: start;
+    min-width: 0;
+}
+
+.reperes__colonne > .aide,
+.reperes__colonne > .etat-vide {
+    margin: 0;
+}
+
+.reperes__titre {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-2);
+    margin: 0;
+    font-size: var(--taille-l);
+}
+
+.reperes__titre > .icone {
+    color: var(--couleur-primaire);
+}
+
+.liste-reperes {
+    display: grid;
+    gap: var(--espace-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.liste-reperes:empty {
+    display: none;
+}
+
+.repere {
+    display: grid;
+    gap: var(--espace-2);
+    margin: 0;
+    padding: var(--espace-3) var(--espace-4);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon);
+    background: var(--couleur-fond);
+    scroll-margin-top: 4rem;
+}
+
+.repere.est-actif {
+    border-color: var(--couleur-primaire);
+    box-shadow: 0 0 0 3px var(--couleur-primaire-clair);
+}
+
+.repere__resume {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--espace-3);
+}
+
+.repere__icone {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--couleur-primaire);
+    color: #ffffff;
+}
+
+.repere__icone--info {
+    border: 2px solid var(--couleur-primaire);
+    background: var(--couleur-fond);
+    color: var(--couleur-primaire);
+}
+
+.repere__texte {
+    min-width: 0;
+}
+
+.repere__titre {
+    margin: 0;
+    font-family: var(--police-texte);
+    font-size: var(--taille-m);
+    overflow-wrap: anywhere;
+}
+
+.repere__extrait {
+    margin: var(--espace-1) 0 0;
+    font-size: var(--taille-s);
+}
+
+.repere__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-1) var(--espace-2);
+    margin: var(--espace-1) 0 0;
+    font-size: var(--taille-xs);
+    color: var(--couleur-texte-doux);
+    font-variant-numeric: tabular-nums;
+}
+
+.repere .depliant {
+    margin: 0;
+}
+
+.repere__suppression {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--espace-2) var(--espace-3);
+}
+
+.repere__suppression .case-a-cocher {
+    margin: 0;
+}
+
+/* Position sur le plan (SVG : le repère est placé par ses attributs cx/cy, sans style en ligne) */
+.position {
+    display: grid;
+    gap: var(--espace-5);
+}
+
+@media (min-width: 60em) {
+    .position {
+        grid-template-columns: minmax(0, 3fr) minmax(15rem, 2fr);
+        align-items: start;
+    }
+}
+
+.position__plan {
+    margin: 0;
+}
+
+.position__plan figcaption {
+    margin-top: var(--espace-2);
+    font-size: var(--taille-s);
+    color: var(--couleur-texte-doux);
+}
+
+.position__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon);
+    background: var(--couleur-fond);
+}
+
+.position__svg.est-cliquable {
+    cursor: crosshair;
+}
+
+.position__halo {
+    fill: rgb(0 153 162 / 0.28);
+}
+
+.position__point {
+    fill: var(--dep, var(--couleur-primaire));
+    stroke: #ffffff;
+    stroke-width: 3;
+}
+
+.position__formulaires {
+    display: grid;
+    gap: var(--espace-3);
+    align-content: start;
+}
+
+.carte--danger {
+    border-color: var(--couleur-erreur);
+}
+
+.carte--danger .admin-section__titre,
+.carte--danger .admin-section__titre > .icone {
+    color: var(--couleur-erreur);
+}
+
+.carte--etroite {
+    max-width: 40rem;
+}
